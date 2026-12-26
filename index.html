@@ -1,0 +1,2558 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Universal BPHS Vedic Forecast Explorer</title>
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Fonts: Inter for UI clarity & Cinzel for classical Vedic headers -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            serif: ['Cinzel', 'Georgia', 'serif'],
+          },
+          colors: {
+            cosmos: { 950: '#070B14', 900: '#0D1324', 800: '#151E36', 700: '#1E2A4A' },
+            gold: { 300: '#F5DC9B', 400: '#E8C266', 500: '#D4A43C' },
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    html { scroll-behavior: smooth; }
+
+    /* Atmospheric celestial backdrop in dark mode */
+    .dark body {
+      background-color: #070b14;
+      background-image:
+        radial-gradient(circle at 12% 12%, rgba(212, 164, 60, 0.09), transparent 38%),
+        radial-gradient(circle at 86% 18%, rgba(52, 211, 153, 0.06), transparent 36%),
+        radial-gradient(circle at 75% 84%, rgba(139, 92, 246, 0.06), transparent 40%);
+    }
+
+    /* Warm parchment backdrop in light mode */
+    html:not(.dark) body {
+      background-color: #f8f5ef;
+      background-image:
+        radial-gradient(circle at 12% 10%, rgba(212, 164, 60, 0.14), transparent 40%),
+        radial-gradient(circle at 88% 18%, rgba(16, 185, 129, 0.08), transparent 36%);
+    }
+
+    /* Custom timeline slider */
+    input[type="range"].timeline-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 8px;
+      border-radius: 999px;
+      outline: none;
+    }
+    input[type="range"].timeline-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #e8c266;
+      border: 3px solid #0d1324;
+      box-shadow: 0 0 0 3px rgba(232, 194, 102, 0.35);
+      cursor: pointer;
+      transition: transform 0.15s ease;
+    }
+    input[type="range"].timeline-slider::-webkit-slider-thumb:hover { transform: scale(1.15); }
+    input[type="range"].timeline-slider::-moz-range-thumb {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #e8c266;
+      border: 3px solid #0d1324;
+      box-shadow: 0 0 0 3px rgba(232, 194, 102, 0.35);
+      cursor: pointer;
+    }
+
+    .ni-house { transition: fill 0.18s ease; cursor: pointer; }
+    .ni-house:hover { filter: brightness(1.14); }
+
+    .thin-scroll::-webkit-scrollbar { width: 6px; }
+    .thin-scroll::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.35); border-radius: 999px; }
+  </style>
+</head>
+<body class="font-sans text-slate-800 dark:text-slate-100 antialiased min-h-screen selection:bg-gold-400/30">
+
+  <!-- Toast Notification Banner (No alert() used) -->
+  <div id="toast" role="status" aria-live="polite" class="fixed bottom-5 right-5 z-50 hidden items-center gap-2.5 rounded-xl bg-slate-900 dark:bg-gold-400 text-white dark:text-cosmos-950 px-4 py-3 text-sm font-medium shadow-2xl transition-all max-w-xs sm:max-w-sm">
+    <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+      <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+    </svg>
+    <span id="toastText">Updated</span>
+  </div>
+
+  <!-- ==================== TOP NAVIGATION BAR ==================== -->
+  <header class="sticky top-0 z-40 backdrop-blur-md bg-white/85 dark:bg-cosmos-950/85 border-b border-slate-200/80 dark:border-white/10">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-gold-400 to-amber-600 flex items-center justify-center text-cosmos-950 shadow-md shrink-0">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polygon points="12 2 22 12 12 22 2 12 12 2" />
+            <circle cx="12" cy="12" r="3" />
+          </svg>
+        </div>
+        <div class="truncate">
+          <h1 id="navBrandTitle" class="font-serif text-sm sm:text-base font-bold tracking-wide text-slate-900 dark:text-gold-300 truncate">
+            BPHS VEDIC FORECAST STUDIO
+          </h1>
+          <p id="navBrandSub" class="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 truncate">
+            Universal Lahiri Sidereal · Kalachakra · Chakra · Vimsottari
+          </p>
+        </div>
+      </div>
+
+      <nav class="hidden lg:flex items-center gap-1 text-xs font-medium">
+        <a href="#birth-studio" class="px-3 py-2 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/10 transition">Birth Details</a>
+        <a href="#predictions" class="px-3 py-2 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/10 transition">Predictions</a>
+        <a href="#tug-of-war" class="px-3 py-2 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/10 transition">Force Balance</a>
+        <a href="#timeline" class="px-3 py-2 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/10 transition">Timeline</a>
+        <a href="#natal-chart" class="px-3 py-2 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/10 transition">Birth Chart</a>
+        <a href="#systems" class="px-3 py-2 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/10 transition">BPHS Proof</a>
+      </nav>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="toggleFormBtn" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-amber-500/15 hover:bg-amber-500/25 text-amber-800 dark:text-gold-300 border border-amber-500/30 transition">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+          </svg>
+          <span class="hidden sm:inline">Change Chart</span>
+          <span class="sm:hidden">New</span>
+        </button>
+
+        <button id="copySummaryBtn" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium bg-slate-100 dark:bg-white/10 hover:bg-slate-200 dark:hover:bg-white/15 text-slate-700 dark:text-slate-200 transition" title="Copy Forecast Brief">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <rect x="9" y="9" width="13" height="13" rx="2" />
+            <path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1" />
+          </svg>
+          Copy Brief
+        </button>
+
+        <button id="themeToggleBtn" class="p-2.5 rounded-xl bg-slate-100 dark:bg-white/10 hover:bg-slate-200 dark:hover:bg-white/15 text-slate-700 dark:text-gold-300 transition" aria-label="Toggle light or dark theme">
+          <svg class="w-4 h-4 hidden dark:block" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="4" />
+            <path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+          </svg>
+          <svg class="w-4 h-4 block dark:hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10 space-y-10 sm:space-y-12">
+
+    <!-- ==================== UNIVERSAL BIRTH INPUT & PROFILE STUDIO ==================== -->
+    <section id="birth-studio" class="scroll-mt-20 rounded-3xl bg-white dark:bg-cosmos-900/95 border border-slate-200/80 dark:border-gold-400/25 shadow-xl overflow-hidden transition-all">
+      <div class="px-5 sm:px-8 py-4 bg-slate-50/90 dark:bg-cosmos-800/70 border-b border-slate-200 dark:border-white/10 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5">
+          <span class="w-2.5 h-2.5 rounded-full bg-gold-400"></span>
+          <h2 class="font-serif text-sm sm:text-base font-bold text-slate-900 dark:text-gold-300">
+            Universal Birth Chart &amp; Forecast Generator
+          </h2>
+        </div>
+
+        <div id="presetBar" class="flex flex-wrap items-center gap-1.5 text-xs">
+          <span class="text-slate-500 dark:text-slate-400 mr-1 hidden sm:inline">Quick Load:</span>
+          <button type="button" data-preset="niranjan" class="px-2.5 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 text-amber-800 dark:text-gold-300 font-semibold border border-amber-500/25 transition">Niranjan (Demo)</button>
+          <button type="button" data-preset="priya" class="px-2.5 py-1 rounded-lg bg-slate-200/70 dark:bg-white/10 hover:bg-slate-200 dark:hover:bg-white/15 text-slate-700 dark:text-slate-200 font-medium transition">Priya (Night Birth)</button>
+          <button type="button" data-preset="alex" class="px-2.5 py-1 rounded-lg bg-slate-200/70 dark:bg-white/10 hover:bg-slate-200 dark:hover:bg-white/15 text-slate-700 dark:text-slate-200 font-medium transition">Alex (London)</button>
+          <button type="button" id="collapseStudioBtn" class="ml-1 px-2.5 py-1 rounded-lg text-slate-500 dark:text-slate-400 hover:bg-slate-200/60 dark:hover:bg-white/10 transition">Hide ▲</button>
+        </div>
+      </div>
+
+      <div id="studioBody" class="p-5 sm:p-8 space-y-6">
+        <form id="birthForm" class="space-y-5">
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div class="space-y-1.5">
+              <label for="inputName" class="block text-xs font-semibold text-slate-700 dark:text-slate-300">Name</label>
+              <input id="inputName" type="text" required placeholder="e.g., Aarav, Maya, John" class="w-full px-3.5 py-2.5 rounded-xl text-sm bg-slate-50 dark:bg-cosmos-800 border border-slate-200 dark:border-white/10 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-gold-400/60" />
+            </div>
+
+            <div class="space-y-1.5">
+              <label for="inputDate" class="block text-xs font-semibold text-slate-700 dark:text-slate-300">Date of Birth</label>
+              <input id="inputDate" type="date" required min="1900-01-01" max="2099-12-31" class="w-full px-3.5 py-2.5 rounded-xl text-sm bg-slate-50 dark:bg-cosmos-800 border border-slate-200 dark:border-white/10 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-gold-400/60" />
+            </div>
+
+            <div class="space-y-1.5">
+              <label for="inputTime" class="block text-xs font-semibold text-slate-700 dark:text-slate-300">Time of Birth (Local)</label>
+              <input id="inputTime" type="time" required class="w-full px-3.5 py-2.5 rounded-xl text-sm bg-slate-50 dark:bg-cosmos-800 border border-slate-200 dark:border-white/10 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-gold-400/60" />
+            </div>
+
+            <div class="space-y-1.5">
+              <label for="inputForecastYear" class="block text-xs font-semibold text-slate-700 dark:text-slate-300">Target Forecast Year</label>
+              <input id="inputForecastYear" type="number" required min="1900" max="2150" value="2027" class="w-full px-3.5 py-2.5 rounded-xl text-sm bg-slate-50 dark:bg-cosmos-800 border border-slate-200 dark:border-white/10 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-gold-400/60" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-end">
+            <div class="lg:col-span-5 space-y-1.5 relative">
+              <label for="inputCitySearch" class="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                Birth City <span class="font-normal text-slate-400">(Search 75+ cities or enter custom coords)</span>
+              </label>
+              <input id="inputCitySearch" type="text" autocomplete="off" placeholder="Type Pune, Mumbai, Delhi, London, New York..." class="w-full px-3.5 py-2.5 rounded-xl text-sm bg-slate-50 dark:bg-cosmos-800 border border-slate-200 dark:border-white/10 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-gold-400/60" />
+              <div id="cityDropdown" class="hidden absolute left-0 right-0 top-full mt-1 z-30 max-h-56 overflow-y-auto thin-scroll rounded-xl bg-white dark:bg-cosmos-800 border border-slate-200 dark:border-white/15 shadow-2xl"></div>
+            </div>
+
+            <div class="lg:col-span-2 space-y-1.5">
+              <label for="inputLat" class="block text-xs font-semibold text-slate-700 dark:text-slate-300">Latitude (°N/+)</label>
+              <input id="inputLat" type="number" step="0.0001" min="-66" max="66" required class="w-full px-3 py-2.5 rounded-xl text-sm font-mono bg-slate-50 dark:bg-cosmos-800 border border-slate-200 dark:border-white/10 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-gold-400/60" />
+            </div>
+
+            <div class="lg:col-span-2 space-y-1.5">
+              <label for="inputLon" class="block text-xs font-semibold text-slate-700 dark:text-slate-300">Longitude (°E/+)</label>
+              <input id="inputLon" type="number" step="0.0001" min="-180" max="180" required class="w-full px-3 py-2.5 rounded-xl text-sm font-mono bg-slate-50 dark:bg-cosmos-800 border border-slate-200 dark:border-white/10 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-gold-400/60" />
+            </div>
+
+            <div class="lg:col-span-3 space-y-1.5">
+              <label for="inputTz" class="block text-xs font-semibold text-slate-700 dark:text-slate-300">UTC Timezone Offset</label>
+              <select id="inputTz" class="w-full px-3 py-2.5 rounded-xl text-sm bg-slate-50 dark:bg-cosmos-800 border border-slate-200 dark:border-white/10 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-gold-400/60">
+                <option value="-10">UTC -10:00 (Hawaii)</option>
+                <option value="-8">UTC -08:00 (US Pacific / PST)</option>
+                <option value="-7">UTC -07:00 (US Mountain / PDT)</option>
+                <option value="-6">UTC -06:00 (US Central / CST)</option>
+                <option value="-5">UTC -05:00 (US Eastern / EST)</option>
+                <option value="-4">UTC -04:00 (EDT / Atlantic)</option>
+                <option value="-3">UTC -03:00 (Brazil / Argentina)</option>
+                <option value="0">UTC +00:00 (London / GMT)</option>
+                <option value="1">UTC +01:00 (BST / CET)</option>
+                <option value="2">UTC +02:00 (CEST / EET)</option>
+                <option value="3">UTC +03:00 (Moscow / Riyadh)</option>
+                <option value="4">UTC +04:00 (Dubai / UAE)</option>
+                <option value="5">UTC +05:00 (Pakistan)</option>
+                <option value="5.5" selected>UTC +05:30 (India / IST)</option>
+                <option value="5.75">UTC +05:45 (Nepal)</option>
+                <option value="6">UTC +06:00 (Bangladesh)</option>
+                <option value="7">UTC +07:00 (Bangkok / Jakarta)</option>
+                <option value="8">UTC +08:00 (Singapore / Beijing / Perth)</option>
+                <option value="9">UTC +09:00 (Tokyo / Seoul)</option>
+                <option value="10">UTC +10:00 (Sydney / AEST)</option>
+                <option value="12">UTC +12:00 (Auckland / NZST)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-200 dark:border-white/10">
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="submit" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-bold bg-gradient-to-r from-amber-500 to-gold-400 hover:brightness-105 text-cosmos-950 shadow-md transition">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+                </svg>
+                Generate BPHS Forecast
+              </button>
+
+              <button type="button" id="saveProfileBtn" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-cosmos-800 hover:bg-slate-200 dark:hover:bg-cosmos-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-white/10 transition">
+                ★ Save Profile
+              </button>
+
+              <button type="button" id="shareLinkBtn" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-cosmos-800 hover:bg-slate-200 dark:hover:bg-cosmos-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-white/10 transition">
+                🔗 Copy Share Link
+              </button>
+            </div>
+
+            <div class="text-[11px] text-slate-500 dark:text-slate-400">
+              100% client-side Lahiri ephemeris · No birth data leaves your browser.
+            </div>
+          </div>
+        </form>
+
+        <!-- Saved Profiles Shelf -->
+        <div id="savedProfilesWrap" class="hidden pt-4 border-t border-slate-200 dark:border-white/10 space-y-2">
+          <div class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Your Saved Profiles</div>
+          <div id="savedProfilesList" class="flex flex-wrap gap-2"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== HERO SECTION: DYNAMIC YEAR AT A GLANCE ==================== -->
+    <section class="relative overflow-hidden rounded-3xl bg-white dark:bg-cosmos-900/90 border border-slate-200/80 dark:border-white/10 shadow-xl p-6 sm:p-8 lg:p-10">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+        <div class="lg:col-span-7 space-y-5">
+          <div class="flex flex-wrap items-center gap-2">
+            <span id="heroVerdictBadge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30">
+              <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+              Overall Outlook: Computing...
+            </span>
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-gold-400/15 text-amber-800 dark:text-gold-300 border border-gold-400/30">
+              Strict BPHS (Ch. 3 &amp; Ch. 46) Rules
+            </span>
+          </div>
+
+          <h2 id="heroHeadline" class="font-serif text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-slate-900 dark:text-white leading-tight">
+            Loading Forecast...
+          </h2>
+
+          <p id="heroSummary" class="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed"></p>
+          <div id="heroMetaPills" class="flex flex-wrap gap-2 pt-1 text-xs"></div>
+        </div>
+
+        <div class="lg:col-span-5 space-y-4">
+          <div class="rounded-2xl bg-slate-50 dark:bg-cosmos-800/80 border border-slate-200 dark:border-white/10 p-5 space-y-4">
+            <div class="flex items-center justify-between">
+              <span id="stackHeaderLabel" class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Active Timing Stack</span>
+              <span id="stackAgeLabel" class="text-[11px] font-medium text-amber-700 dark:text-gold-300">Age --</span>
+            </div>
+
+            <div id="heroStackCards" class="space-y-2.5"></div>
+
+            <div class="pt-2 border-t border-slate-200 dark:border-white/10">
+              <div class="flex items-center justify-between text-xs mb-1.5">
+                <span class="font-semibold text-emerald-700 dark:text-emerald-300" id="posCountLabel">0 Positive</span>
+                <span class="font-semibold text-amber-700 dark:text-gold-300" id="mixCountLabel">0 Mixed</span>
+                <span class="font-semibold text-rose-700 dark:text-rose-300" id="negCountLabel">0 Cautions</span>
+              </div>
+              <div class="w-full h-2.5 rounded-full bg-slate-200 dark:bg-cosmos-950 overflow-hidden flex">
+                <div id="posBar" class="bg-emerald-500 h-full transition-all duration-500" style="width: 33%"></div>
+                <div id="mixBar" class="bg-amber-400 h-full transition-all duration-500" style="width: 33%"></div>
+                <div id="negBar" class="bg-rose-500 h-full transition-all duration-500" style="width: 34%"></div>
+              </div>
+              <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1.5">
+                Computed live from active Kalachakra, Chakra, and Vimsottari BPHS indicators.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SECTION 1: POSITIVE & NEGATIVE PREDICTIONS EXPLORER ==================== -->
+    <section id="predictions" class="space-y-6 scroll-mt-20">
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+        <div>
+          <span class="text-xs font-semibold uppercase tracking-widest text-amber-700 dark:text-gold-400">Interactive Prediction Matrix</span>
+          <h3 id="predictionsHeading" class="font-serif text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mt-1">
+            Positive &amp; Negative Predictions
+          </h3>
+          <p class="text-sm text-slate-600 dark:text-slate-400 mt-1 max-w-2xl">
+            Filter by polarity or life domain, and click any card to inspect the exact BPHS verse logic, planetary cause, and citation.
+          </p>
+        </div>
+
+        <div class="relative w-full md:w-72">
+          <input id="predictionSearch" type="text" placeholder="Search wealth, health, gati, house..." class="w-full pl-9 pr-4 py-2.5 rounded-xl text-sm bg-white dark:bg-cosmos-900 border border-slate-200 dark:border-white/10 text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-gold-400/50" />
+          <svg class="w-4 h-4 text-slate-400 absolute left-3 top-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <circle cx="11" cy="11" r="8" />
+            <path d="M21 21l-4.35-4.35" />
+          </svg>
+        </div>
+      </div>
+
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white dark:bg-cosmos-900/80 border border-slate-200 dark:border-white/10 rounded-2xl p-3">
+        <div class="flex flex-wrap items-center gap-1.5" id="polarityFilters">
+          <button data-polarity="all" class="polarity-btn px-3.5 py-2 rounded-xl text-xs font-semibold transition bg-slate-900 text-white dark:bg-gold-400 dark:text-cosmos-950">All Predictions</button>
+          <button data-polarity="positive" class="polarity-btn px-3.5 py-2 rounded-xl text-xs font-semibold transition text-emerald-700 dark:text-emerald-300 bg-emerald-500/10 hover:bg-emerald-500/20">✦ Positive / Auspicious</button>
+          <button data-polarity="negative" class="polarity-btn px-3.5 py-2 rounded-xl text-xs font-semibold transition text-rose-700 dark:text-rose-300 bg-rose-500/10 hover:bg-rose-500/20">▲ Negative / Cautions</button>
+          <button data-polarity="mixed" class="polarity-btn px-3.5 py-2 rounded-xl text-xs font-semibold transition text-amber-800 dark:text-gold-300 bg-amber-500/10 hover:bg-amber-500/20">◈ Mixed Modifiers</button>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <label for="domainFilter" class="text-xs text-slate-500 dark:text-slate-400 font-medium whitespace-nowrap">Life Area:</label>
+          <select id="domainFilter" class="rounded-xl text-xs font-medium bg-slate-100 dark:bg-cosmos-800 border border-slate-200 dark:border-white/10 px-3 py-2 text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-gold-400/50">
+            <option value="all">All Domains</option>
+            <option value="Wealth & Status">Wealth, Career &amp; Status</option>
+            <option value="Home & Assets">Home, Property &amp; Family</option>
+            <option value="Health & Mind">Health, Body &amp; Inner Peace</option>
+            <option value="Safety & Baseline">Baseline Modifiers &amp; Safety</option>
+            <option value="Dasa Mechanics">Planetary Strength &amp; Gati</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="predictionsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+    </section>
+
+    <!-- ==================== SECTION 2: INTERACTIVE COUNTER-FORCES ==================== -->
+    <section id="tug-of-war" class="scroll-mt-20 rounded-3xl bg-white dark:bg-cosmos-900/90 border border-slate-200 dark:border-white/10 p-6 sm:p-8 shadow-lg space-y-6">
+      <div>
+        <span class="text-xs font-semibold uppercase tracking-widest text-amber-700 dark:text-gold-400">Synthesis Engine</span>
+        <h3 class="font-serif text-2xl font-bold text-slate-900 dark:text-white mt-1">
+          Interactive Counter-Forces: How Positives &amp; Cautions Interact
+        </h3>
+        <p class="text-sm text-slate-600 dark:text-slate-400 mt-1">
+          Explore the 4 live astrological balances shaping this chart's selected year across Kalachakra, Chakra, Vimsottari, and Deha/Jeeva.
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5" id="tensionButtons"></div>
+      <div id="tensionDisplay" class="rounded-2xl bg-slate-50 dark:bg-cosmos-800/70 border border-slate-200 dark:border-white/10 p-5 sm:p-6"></div>
+    </section>
+
+    <!-- ==================== SECTION 3: INTERACTIVE LIFE DASA TIMELINE ==================== -->
+    <section id="timeline" class="scroll-mt-20 space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div>
+          <span id="timelineSpanSub" class="text-xs font-semibold uppercase tracking-widest text-amber-700 dark:text-gold-400">Temporal Explorer</span>
+          <h3 class="font-serif text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mt-1">
+            Converging Dasa Timeline Scrubber
+          </h3>
+          <p class="text-sm text-slate-600 dark:text-slate-400 mt-1">
+            Slide across the lifespan to see how Kalachakra, Chakra, and Vimsottari cycles shift—or snap back to your chosen forecast year.
+          </p>
+        </div>
+        <button id="snapTargetBtn" class="self-start sm:self-auto px-4 py-2 rounded-xl text-xs font-semibold bg-amber-500/15 text-amber-800 dark:text-gold-300 border border-amber-500/30 hover:bg-amber-500/25 transition">
+          ⌖ Snap to Target Year
+        </button>
+      </div>
+
+      <div class="rounded-3xl bg-white dark:bg-cosmos-900/90 border border-slate-200 dark:border-white/10 p-6 sm:p-8 shadow-lg space-y-6">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-baseline gap-3">
+            <span class="text-3xl sm:text-4xl font-serif font-bold text-amber-600 dark:text-gold-400" id="scrubYear">2027</span>
+            <span class="text-sm font-medium text-slate-600 dark:text-slate-300" id="scrubAge">Age --</span>
+          </div>
+          <span id="scrubBadge" class="px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30">
+            ★ Target Forecast Year
+          </span>
+        </div>
+
+        <div class="space-y-2">
+          <input id="yearSlider" type="range" min="1994" max="2064" step="0.25" value="2027" class="timeline-slider w-full bg-slate-200 dark:bg-cosmos-700" />
+          <div id="sliderTicks" class="flex justify-between text-[11px] font-medium text-slate-400"></div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4" id="scrubberCards"></div>
+
+        <div class="space-y-4 pt-3 border-t border-slate-200 dark:border-white/10">
+          <div id="tracksHeading" class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Aligned Multi-System Tracks</div>
+
+          <div class="space-y-1">
+            <div class="flex justify-between text-xs">
+              <span id="trackLabelKC" class="font-semibold text-amber-700 dark:text-gold-300">Kalachakra Dasa</span>
+              <span id="trackRangeKC" class="text-slate-500 dark:text-slate-400"></span>
+            </div>
+            <div class="relative h-8 rounded-xl overflow-hidden flex text-[10px] font-semibold bg-slate-100 dark:bg-cosmos-950 border border-slate-200 dark:border-white/10" id="trackKalachakra"></div>
+          </div>
+
+          <div class="space-y-1">
+            <div class="flex justify-between text-xs">
+              <span class="font-semibold text-sky-700 dark:text-sky-300">Chakra Dasa (10y / Sign)</span>
+              <span id="trackRangeCH" class="text-slate-500 dark:text-slate-400"></span>
+            </div>
+            <div class="relative h-8 rounded-xl overflow-hidden flex text-[10px] font-semibold bg-slate-100 dark:bg-cosmos-950 border border-slate-200 dark:border-white/10" id="trackChakra"></div>
+          </div>
+
+          <div class="space-y-1">
+            <div class="flex justify-between text-xs">
+              <span class="font-semibold text-violet-700 dark:text-violet-300">Vimsottari Dasa (Mahadasa)</span>
+              <span id="trackRangeVM" class="text-slate-500 dark:text-slate-400"></span>
+            </div>
+            <div class="relative h-8 rounded-xl overflow-hidden flex text-[10px] font-semibold bg-slate-100 dark:bg-cosmos-950 border border-slate-200 dark:border-white/10" id="trackVimsottari"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SECTION 4: INTERACTIVE VEDIC NATAL CHART ==================== -->
+    <section id="natal-chart" class="scroll-mt-20 space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div>
+          <span class="text-xs font-semibold uppercase tracking-widest text-amber-700 dark:text-gold-400">Sidereal / Lahiri Kundali</span>
+          <h3 id="chartHeading" class="font-serif text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mt-1">
+            Interactive Natal Chart &amp; Active Houses
+          </h3>
+          <p class="text-sm text-slate-600 dark:text-slate-400 mt-1">
+            Click any house or planet to inspect its computed sidereal longitude, BPHS dignity, and direct activation in the target year.
+          </p>
+        </div>
+
+        <div id="chartStyleToggle" class="inline-flex rounded-xl bg-slate-200/80 dark:bg-cosmos-800 p-1 self-start sm:self-auto">
+          <button id="btnNorth" data-chart-style="north" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-gold-400 text-slate-900 dark:text-cosmos-950 shadow-sm transition">North Indian</button>
+          <button id="btnSouth" data-chart-style="south" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition">South Indian</button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <div class="lg:col-span-7 rounded-3xl bg-white dark:bg-cosmos-900/90 border border-slate-200 dark:border-white/10 p-5 sm:p-6 shadow-lg">
+          <div class="flex flex-wrap items-center gap-3 text-[11px] mb-4 pb-3 border-b border-slate-200 dark:border-white/10">
+            <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-amber-400/30 border border-amber-400"></span><span class="text-slate-600 dark:text-slate-300">Kalachakra Active</span></span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-sky-400/30 border border-sky-400"></span><span class="text-slate-600 dark:text-slate-300">Chakra Active</span></span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-emerald-400/25 border border-emerald-400"></span><span class="text-slate-600 dark:text-slate-300">Deha / Jeeva Pillar</span></span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-violet-400/25 border border-violet-400"></span><span class="text-slate-600 dark:text-slate-300">Vimsottari MD/AD</span></span>
+          </div>
+
+          <div id="northIndianChart" class="w-full max-w-lg mx-auto aspect-square"></div>
+          <div id="southIndianChart" class="hidden w-full max-w-lg mx-auto aspect-square grid grid-cols-4 grid-rows-4 gap-1.5"></div>
+        </div>
+
+        <div class="lg:col-span-5 space-y-4">
+          <div id="houseInspector" class="rounded-3xl bg-white dark:bg-cosmos-900/90 border border-slate-200 dark:border-white/10 p-6 shadow-lg space-y-4"></div>
+
+          <div class="rounded-2xl bg-white dark:bg-cosmos-900/90 border border-slate-200 dark:border-white/10 p-4 space-y-2.5">
+            <div class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Quick-Jump to Planet</div>
+            <div class="flex flex-wrap gap-1.5" id="planetQuickButtons"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SECTION 5: DEEP-DIVE SYSTEM BREAKDOWN & MATH PROOF ==================== -->
+    <section id="systems" class="scroll-mt-20 space-y-6">
+      <div>
+        <span class="text-xs font-semibold uppercase tracking-widest text-amber-700 dark:text-gold-400">Classical BPHS Mechanics</span>
+        <h3 class="font-serif text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mt-1">
+          System-by-System Mathematical Proof &amp; Ephemeris
+        </h3>
+      </div>
+
+      <div class="rounded-3xl bg-white dark:bg-cosmos-900/90 border border-slate-200 dark:border-white/10 shadow-lg overflow-hidden">
+        <div class="flex flex-wrap border-b border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-cosmos-800/60" id="systemTabButtons">
+          <button data-tab="kalachakra" class="sys-tab flex-1 min-w-[140px] px-4 py-4 text-xs sm:text-sm font-semibold border-b-2 border-amber-500 dark:border-gold-400 text-amber-700 dark:text-gold-300 bg-white dark:bg-cosmos-900 transition">1. Kalachakra Dasa</button>
+          <button data-tab="chakra" class="sys-tab flex-1 min-w-[140px] px-4 py-4 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 transition">2. Chakra Dasa</button>
+          <button data-tab="vimsottari" class="sys-tab flex-1 min-w-[140px] px-4 py-4 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 transition">3. Vimsottari &amp; Ephemeris Table</button>
+        </div>
+
+        <div id="systemTabContent" class="p-6 sm:p-8"></div>
+      </div>
+    </section>
+
+    <!-- ==================== SECTION 6: INTERACTIVE READINESS CHECKLIST ==================== -->
+    <section class="rounded-3xl bg-gradient-to-br from-slate-900 to-cosmos-800 dark:from-cosmos-900 dark:to-cosmos-800 text-white border border-white/10 p-6 sm:p-8 shadow-xl space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <span class="text-xs font-semibold uppercase tracking-widest text-gold-400">Applied Self-Reflection</span>
+          <h3 id="checklistHeading" class="font-serif text-xl sm:text-2xl font-bold mt-1">Strategic &amp; Mindful Focus Board</h3>
+          <p class="text-xs sm:text-sm text-slate-300 mt-1">
+            Check off themes as you plan your year—leveraging your auspicious BPHS tailwinds while staying attentive to documented cautions.
+          </p>
+        </div>
+        <div class="text-right">
+          <div class="text-xs text-slate-400">Readiness Score</div>
+          <div class="text-lg font-bold text-gold-400" id="checklistProgress">0 / 6 Planned</div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3" id="checklistContainer"></div>
+    </section>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="border-t border-slate-200 dark:border-white/10 mt-12 py-8 text-center text-xs text-slate-500 dark:text-slate-400 px-4 space-y-1">
+    <p>
+      Grounded in Maharshi Parasara's <em>Brihat Parasara Hora Sastra</em> (BPHS Vol. 1 &amp; 2, R. Santhanam) — Chapter 3 (Dignities &amp; Friendships) and Chapter 46 (Kalachakra, Chakra &amp; Vimsottari Dasas).
+    </p>
+    <p class="text-[11px] opacity-80">
+      Planetary longitudes computed in-browser via Keplerian + Meeus Lunar algorithms with Chitrapaksha (Lahiri) Ayanamsa. For educational &amp; reflective use.
+    </p>
+  </footer>
+
+  <!-- ==================== OPTIMIZED UNIVERSAL ASTROLOGY ENGINE & UI ==================== -->
+  <script>
+    (() => {
+      'use strict';
+
+      /* -----------------------------------------------------------------------
+         1. TINY UTILITIES & DOM CACHE
+      ----------------------------------------------------------------------- */
+      const $ = (id) => document.getElementById(id);
+      const DEG = Math.PI / 180;
+      const RAD = 180 / Math.PI;
+      const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+      const STORAGE_KEY = 'bphs_universal_saved_profiles_v2';
+
+      const norm360 = (a) => ((a % 360) + 360) % 360;
+      const ordinal = (n) => n + (n === 1 ? 'st' : n === 2 ? 'nd' : n === 3 ? 'rd' : 'th');
+
+      const escapeHtml = (str) =>
+        String(str ?? '').replace(/[&<>"']/g, (ch) => (
+          { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]
+        ));
+
+      const formatDeg = (degInSign) => {
+        const d = Math.floor(degInSign);
+        const m = Math.round((degInSign - d) * 60);
+        return m === 60
+          ? `${String(d + 1).padStart(2, '0')}° 00'`
+          : `${String(d).padStart(2, '0')}° ${String(m).padStart(2, '0')}'`;
+      };
+
+      const formatMonthYear = (decYear) => {
+        const yr = Math.floor(decYear);
+        const mo = Math.min(11, Math.max(0, Math.floor((decYear - yr) * 12)));
+        return `${MONTHS[mo]} ${yr}`;
+      };
+
+      const debounce = (fn, ms = 140) => {
+        let timer;
+        return (...args) => {
+          clearTimeout(timer);
+          timer = setTimeout(() => fn(...args), ms);
+        };
+      };
+
+      // Fast binary search on sorted non-overlapping timeline intervals [start, end]
+      const findInterval = (arr, val) => {
+        let lo = 0, hi = arr.length - 1;
+        while (lo <= hi) {
+          const mid = (lo + hi) >> 1;
+          if (val < arr[mid].start) hi = mid - 1;
+          else if (val > arr[mid].end) lo = mid + 1;
+          else return arr[mid];
+        }
+        return val < arr[0].start ? arr[0] : arr[arr.length - 1];
+      };
+
+      let toastTimer = null;
+      const showToast = (msg) => {
+        const t = $('toast');
+        $('toastText').textContent = msg;
+        t.classList.remove('hidden');
+        t.classList.add('flex');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          t.classList.add('hidden');
+          t.classList.remove('flex');
+        }, 2500);
+      };
+
+      const copyText = (text, successMsg) => {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.cssText = 'position:fixed;opacity:0;pointer-events:none';
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand('copy');
+          showToast(successMsg);
+        } catch {
+          showToast('Copy unavailable in this browser context.');
+        }
+        document.body.removeChild(ta);
+      };
+
+      /* -----------------------------------------------------------------------
+         2. COMPACT CITY DATABASE (76 WORLD & INDIAN CITIES) & PRESETS
+            Tuple format: [name, lat, lon, tz]
+      ----------------------------------------------------------------------- */
+      const CITIES = [
+        // Maharashtra & West India
+        ['Shrirampur, Maharashtra, India', 19.6203, 74.6547, 5.5],
+        ['Pune, Maharashtra, India', 18.5204, 73.8567, 5.5],
+        ['Mumbai, Maharashtra, India', 19.0760, 72.8777, 5.5],
+        ['Nashik, Maharashtra, India', 19.9975, 73.7898, 5.5],
+        ['Nagpur, Maharashtra, India', 21.1458, 79.0882, 5.5],
+        ['Ahmednagar, Maharashtra, India', 19.0948, 74.7480, 5.5],
+        ['Chhatrapati Sambhajinagar (Aurangabad), India', 19.8762, 75.3433, 5.5],
+        ['Kolhapur, Maharashtra, India', 16.7050, 74.2433, 5.5],
+        ['Ahmedabad, Gujarat, India', 23.0225, 72.5714, 5.5],
+        ['Surat, Gujarat, India', 21.1702, 72.8311, 5.5],
+        ['Vadodara, Gujarat, India', 22.3072, 73.1812, 5.5],
+        ['Panaji, Goa, India', 15.4909, 73.8278, 5.5],
+        // North India
+        ['New Delhi, India', 28.6139, 77.2090, 5.5],
+        ['Jaipur, Rajasthan, India', 26.9124, 75.7873, 5.5],
+        ['Udaipur, Rajasthan, India', 24.5854, 73.7125, 5.5],
+        ['Lucknow, Uttar Pradesh, India', 26.8467, 80.9462, 5.5],
+        ['Varanasi, Uttar Pradesh, India', 25.3176, 82.9739, 5.5],
+        ['Kanpur, Uttar Pradesh, India', 26.4499, 80.3319, 5.5],
+        ['Chandigarh, India', 30.7333, 76.7794, 5.5],
+        ['Amritsar, Punjab, India', 31.6340, 74.8723, 5.5],
+        ['Dehradun, Uttarakhand, India', 30.3165, 78.0322, 5.5],
+        ['Indore, Madhya Pradesh, India', 22.7196, 75.8577, 5.5],
+        ['Bhopal, Madhya Pradesh, India', 23.2599, 77.4126, 5.5],
+        ['Srinagar, Jammu & Kashmir, India', 34.0837, 74.7973, 5.5],
+        // South & East India
+        ['Bengaluru, Karnataka, India', 12.9716, 77.5946, 5.5],
+        ['Mysuru, Karnataka, India', 12.2958, 76.6394, 5.5],
+        ['Hyderabad, Telangana, India', 17.3850, 78.4867, 5.5],
+        ['Chennai, Tamil Nadu, India', 13.0827, 80.2707, 5.5],
+        ['Coimbatore, Tamil Nadu, India', 11.0168, 76.9558, 5.5],
+        ['Madurai, Tamil Nadu, India', 9.9252, 78.1198, 5.5],
+        ['Kochi, Kerala, India', 9.9312, 76.2673, 5.5],
+        ['Thiruvananthapuram, Kerala, India', 8.5241, 76.9366, 5.5],
+        ['Visakhapatnam, Andhra Pradesh, India', 17.6868, 83.2185, 5.5],
+        ['Kolkata, West Bengal, India', 22.5726, 88.3639, 5.5],
+        ['Patna, Bihar, India', 25.5941, 85.1376, 5.5],
+        ['Bhubaneswar, Odisha, India', 20.2961, 85.8245, 5.5],
+        ['Guwahati, Assam, India', 26.1445, 91.7362, 5.5],
+        // South Asia & Middle East
+        ['Kathmandu, Nepal', 27.7172, 85.3240, 5.75],
+        ['Colombo, Sri Lanka', 6.9271, 79.8612, 5.5],
+        ['Dhaka, Bangladesh', 23.8103, 90.4125, 6],
+        ['Karachi, Pakistan', 24.8607, 67.0011, 5],
+        ['Dubai, UAE', 25.2048, 55.2708, 4],
+        ['Abu Dhabi, UAE', 24.4539, 54.3773, 4],
+        ['Doha, Qatar', 25.2854, 51.5310, 3],
+        ['Riyadh, Saudi Arabia', 24.7136, 46.6753, 3],
+        // Asia-Pacific
+        ['Singapore', 1.3521, 103.8198, 8],
+        ['Kuala Lumpur, Malaysia', 3.1390, 101.6869, 8],
+        ['Bangkok, Thailand', 13.7563, 100.5018, 7],
+        ['Jakarta, Indonesia', -6.2088, 106.8456, 7],
+        ['Hong Kong', 22.3193, 114.1694, 8],
+        ['Beijing, China', 39.9042, 116.4074, 8],
+        ['Tokyo, Japan', 35.6762, 139.6503, 9],
+        ['Seoul, South Korea', 37.5665, 126.9780, 9],
+        ['Sydney, Australia', -33.8688, 151.2093, 10],
+        ['Melbourne, Australia', -37.8136, 144.9631, 10],
+        ['Auckland, New Zealand', -36.8509, 174.7645, 12],
+        // Europe
+        ['London, United Kingdom', 51.5074, -0.1278, 0],
+        ['Manchester, United Kingdom', 53.4808, -2.2426, 0],
+        ['Dublin, Ireland', 53.3498, -6.2603, 0],
+        ['Paris, France', 48.8566, 2.3522, 1],
+        ['Berlin, Germany', 52.5200, 13.4050, 1],
+        ['Frankfurt, Germany', 50.1109, 8.6821, 1],
+        ['Amsterdam, Netherlands', 52.3676, 4.9041, 1],
+        ['Zurich, Switzerland', 47.3769, 8.5417, 1],
+        ['Rome, Italy', 41.9028, 12.4964, 1],
+        ['Madrid, Spain', 40.4168, -3.7038, 1],
+        // Americas & Africa
+        ['New York, USA', 40.7128, -74.0060, -5],
+        ['San Francisco, USA', 37.7749, -122.4194, -8],
+        ['Los Angeles, USA', 34.0522, -118.2437, -8],
+        ['Chicago, USA', 41.8781, -87.6298, -6],
+        ['Houston, USA', 29.7604, -95.3698, -6],
+        ['Seattle, USA', 47.6062, -122.3321, -8],
+        ['Boston, USA', 42.3601, -71.0589, -5],
+        ['Toronto, Canada', 43.6532, -79.3832, -5],
+        ['Vancouver, Canada', 49.2827, -123.1207, -8],
+        ['Sao Paulo, Brazil', -23.5505, -46.6333, -3],
+        ['Johannesburg, South Africa', -26.2041, 28.0473, 2]
+      ].map(([name, lat, lon, tz]) => ({ name, key: name.toLowerCase(), lat, lon, tz }));
+
+      const PRESETS = {
+        niranjan: { name: 'Niranjan', date: '1994-01-25', time: '08:30', city: 'Shrirampur, Maharashtra, India', lat: 19.6203, lon: 74.6547, tz: 5.5, forecastYear: 2027 },
+        priya:    { name: 'Priya',    date: '1996-08-14', time: '22:15', city: 'Pune, Maharashtra, India',       lat: 18.5204, lon: 73.8567, tz: 5.5, forecastYear: 2027 },
+        alex:     { name: 'Alex',     date: '1990-05-03', time: '14:40', city: 'London, United Kingdom',         lat: 51.5074, lon: -0.1278, tz: 1,   forecastYear: 2027 }
+      };
+
+      /* -----------------------------------------------------------------------
+         3. ASTRONOMICAL EPHEMERIS ENGINE (LAHIRI SIDEREAL)
+      ----------------------------------------------------------------------- */
+      const MOON_TERMS = [
+        [0,0,1,0,6288774],[2,0,-1,0,1274027],[2,0,0,0,658314],[0,0,2,0,213618],
+        [0,1,0,0,-185116],[0,0,0,2,-114332],[2,0,-2,0,58793],[2,-1,-1,0,57066],
+        [2,0,1,0,53322],[2,-1,0,0,45758],[0,1,-1,0,-40923],[1,0,0,0,-34720],
+        [0,1,1,0,-30383],[2,0,0,-2,15327],[0,0,1,2,-12528],[0,0,1,-2,10980],
+        [4,0,-1,0,10675],[0,0,3,0,10034],[4,0,-2,0,8548],[2,1,-1,0,-7888],
+        [2,1,0,0,-6766],[1,0,-1,0,-5163],[1,1,0,0,4987],[2,-1,1,0,4036]
+      ];
+
+      const TITHI_NAMES = [
+        'Pratipada','Dwitiya','Tritiya','Chaturthi','Panchami','Shashthi','Saptami','Ashtami',
+        'Navami','Dashami','Ekadashi','Dwadashi','Trayodashi','Chaturdashi','Purnima',
+        'Pratipada','Dwitiya','Tritiya','Chaturthi','Panchami','Shashthi','Saptami','Ashtami',
+        'Navami','Dashami','Ekadashi','Dwadashi','Trayodashi','Chaturdashi','Amavasya'
+      ];
+
+      const JPL_ELEMENTS = {
+        Earth:   { a:[1.00000261,0.00000562],  e:[0.01671123,-0.00004392], I:[-0.00001531,-0.01294668], L:[100.46457166,35999.37244981],  wBar:[102.93768193,0.32327364], node:[0,0] },
+        Mercury: { a:[0.38709927,0.00000037],  e:[0.20563593,0.00001906],  I:[7.00497902,-0.00594749],  L:[252.25032350,149472.67411175], wBar:[77.45779628,0.16047689],  node:[48.33076593,-0.12534081] },
+        Venus:   { a:[0.72333566,0.00000390],  e:[0.00677672,-0.00004107], I:[3.39467605,-0.00078890],  L:[181.97909950,58517.81538729],  wBar:[131.60246718,0.00268329], node:[76.67984255,-0.27769418] },
+        Mars:    { a:[1.52371034,0.00001847],  e:[0.09339410,0.00007882],  I:[1.84969142,-0.00813131],  L:[-4.55343205,19140.30268499],   wBar:[-23.94362959,0.44441088], node:[49.55953891,-0.29257343] },
+        Jupiter: { a:[5.20288700,-0.00011607], e:[0.04838624,-0.00013253], I:[1.30439695,-0.00183714],  L:[34.39644051,3034.74612775],    wBar:[14.72847983,0.21252668],  node:[100.47390909,0.20469106] },
+        Saturn:  { a:[9.53667594,-0.00125060], e:[0.05386179,-0.00050991], I:[2.48599187,0.00193609],   L:[49.95424423,1222.49362201],    wBar:[92.59887831,-0.41897216], node:[113.66242448,-0.28867794] }
+      };
+
+      function toJulianDay(year, month, day, utHours) {
+        let y = year, m = month;
+        if (m <= 2) { y -= 1; m += 12; }
+        const A = Math.floor(y / 100);
+        const B = 2 - A + Math.floor(A / 4);
+        return Math.floor(365.25 * (y + 4716)) + Math.floor(30.6001 * (m + 1)) + day + utHours / 24 + B - 1524.5;
+      }
+
+      function calcSunTropical(T) {
+        const L0 = norm360(280.46646 + 36000.76983 * T + 0.0003032 * T * T);
+        const Mr = norm360(357.52911 + 35999.05029 * T - 0.0001537 * T * T) * DEG;
+        const C = (1.914602 - 0.004817 * T - 0.000014 * T * T) * Math.sin(Mr)
+                + (0.019993 - 0.000101 * T) * Math.sin(2 * Mr)
+                + 0.000289 * Math.sin(3 * Mr);
+        const omega = (125.04 - 1934.136 * T) * DEG;
+        return norm360(L0 + C - 0.00569 - 0.00478 * Math.sin(omega));
+      }
+
+      function calcMoonTropical(T) {
+        const T2 = T * T, T3 = T2 * T;
+        const Lp = norm360(218.3164477 + 481267.88123421 * T - 0.0015786 * T2 + T3 / 538841);
+        const D  = norm360(297.8501921 + 445267.1114034 * T - 0.0018819 * T2 + T3 / 545868) * DEG;
+        const M  = norm360(357.5291092 + 35999.0502909 * T - 0.0001536 * T2) * DEG;
+        const Mp = norm360(134.9633964 + 477198.8675055 * T + 0.0087414 * T2 + T3 / 69699) * DEG;
+        const F  = norm360(93.2720950 + 483202.0175233 * T - 0.0036539 * T2) * DEG;
+        const E  = 1 - 0.002516 * T - 0.0000074 * T2;
+
+        let sumL = 0;
+        for (let i = 0; i < MOON_TERMS.length; i++) {
+          const [d, m, mp, f, coeff] = MOON_TERMS[i];
+          const eMul = m === 0 ? 1 : (Math.abs(m) === 1 ? E : E * E);
+          sumL += coeff * eMul * Math.sin(d * D + m * M + mp * Mp + f * F);
+        }
+        const A1 = norm360(119.75 + 131.849 * T) * DEG;
+        const A2 = norm360(53.09 + 479264.29 * T) * DEG;
+        sumL += 3958 * Math.sin(A1) + 1962 * Math.sin(Lp * DEG - F) + 318 * Math.sin(A2);
+        return norm360(Lp + sumL / 1e6);
+      }
+
+      function heliocentricXY(name, T, Mj, Ms) {
+        const el = JPL_ELEMENTS[name];
+        const a = el.a[0] + el.a[1] * T;
+        const e = el.e[0] + el.e[1] * T;
+        const I = (el.I[0] + el.I[1] * T) * DEG;
+        const L = el.L[0] + el.L[1] * T;
+        const wBar = el.wBar[0] + el.wBar[1] * T;
+        const nodeDeg = el.node[0] + el.node[1] * T;
+        const node = nodeDeg * DEG;
+        const w = (wBar - nodeDeg) * DEG;
+
+        let M = norm360(L - wBar);
+        if (name === 'Jupiter') {
+          M += -0.332 * Math.sin(2 * Mj - 5 * Ms - 67.6 * DEG) - 0.056 * Math.sin(2 * Mj - 2 * Ms + 21 * DEG);
+        } else if (name === 'Saturn') {
+          M += 0.812 * Math.sin(2 * Mj - 5 * Ms - 67.6 * DEG) - 0.229 * Math.cos(2 * Mj - 4 * Ms - 2 * DEG);
+        }
+
+        const Mr = norm360(M) * DEG;
+        let E = Mr + e * Math.sin(Mr);
+        for (let i = 0; i < 5; i++) E -= (E - e * Math.sin(E) - Mr) / (1 - e * Math.cos(E));
+
+        const xp = a * (Math.cos(E) - e);
+        const yp = a * Math.sqrt(1 - e * e) * Math.sin(E);
+        const cosN = Math.cos(node), sinN = Math.sin(node);
+        const cosW = Math.cos(w), sinW = Math.sin(w), cosI = Math.cos(I);
+
+        return {
+          x: (cosW * cosN - sinW * sinN * cosI) * xp + (-sinW * cosN - cosW * sinN * cosI) * yp,
+          y: (cosW * sinN + sinW * cosN * cosI) * xp + (-sinW * sinN + cosW * cosN * cosI) * yp
+        };
+      }
+
+      function computeEphemeris(profile) {
+        const [year, month, day] = profile.date.split('-').map(Number);
+        const [hr, min] = profile.time.split(':').map(Number);
+        const utHours = hr + min / 60 - Number(profile.tz);
+        const jd = toJulianDay(year, month, day, utHours);
+        const T = (jd - 2451545.0) / 36525.0;
+
+        // Chitrapaksha (Lahiri) Ayanamsa
+        const ayanamsa = 23.853056 + 1.39697128 * T + 0.0003088 * T * T;
+        const eps = (23.4392911 - 0.0130042 * T) * DEG;
+        const gmst = norm360(280.46061837 + 360.98564736629 * (jd - 2451545.0) + 0.000387933 * T * T);
+        const lst = norm360(gmst + Number(profile.lon)) * DEG;
+        const latR = Number(profile.lat) * DEG;
+
+        const ascTrop = norm360(Math.atan2(Math.cos(lst), -(Math.sin(lst) * Math.cos(eps) + Math.tan(latR) * Math.sin(eps))) * RAD);
+        const sunTrop = calcSunTropical(T);
+        const moonTrop = calcMoonTropical(T);
+
+        // Solar altitude -> Day, Night, or Sandhya (twilight, BPHS Ch. 46, vv. 50–51)
+        const sunR = sunTrop * DEG;
+        const sinDec = Math.sin(sunR) * Math.sin(eps);
+        const dec = Math.asin(sinDec);
+        const ra = Math.atan2(Math.sin(sunR) * Math.cos(eps), Math.cos(sunR));
+        const sinAlt = Math.sin(latR) * sinDec + Math.cos(latR) * Math.cos(dec) * Math.cos(lst - ra);
+        const sunAltDeg = Math.asin(Math.max(-1, Math.min(1, sinAlt))) * RAD;
+        const isSandhya = sunAltDeg >= -4.5 && sunAltDeg <= 0.5;
+        const isDayBirth = sunAltDeg > -0.833;
+        const birthPeriodLabel = isSandhya ? 'Sandhya (Twilight)' : (isDayBirth ? 'Daytime' : 'Nighttime');
+
+        const elongation = norm360(moonTrop - sunTrop);
+        const isWaxing = elongation < 180;
+        const tithiNum = Math.floor(elongation / 12) + 1;
+        const tithiLabel = `${isWaxing ? 'Shukla Paksha' : 'Krishna Paksha'} ${TITHI_NAMES[tithiNum - 1]}`;
+
+        const rahuSid = norm360(norm360(125.04452 - 1934.136261 * T + 0.0020708 * T * T) - ayanamsa);
+        const Mj = (20.02 + 3034.906 * T) * DEG;
+        const Ms = (317.02 + 1222.114 * T) * DEG;
+        const earth = heliocentricXY('Earth', T, Mj, Ms);
+
+        const longs = {
+          Ascendant: norm360(ascTrop - ayanamsa),
+          Sun: norm360(sunTrop - ayanamsa),
+          Moon: norm360(moonTrop - ayanamsa),
+          Rahu: rahuSid,
+          Ketu: norm360(rahuSid + 180)
+        };
+        for (const pName of ['Mercury', 'Venus', 'Mars', 'Jupiter', 'Saturn']) {
+          const p = heliocentricXY(pName, T, Mj, Ms);
+          longs[pName] = norm360(norm360(Math.atan2(p.y - earth.y, p.x - earth.x) * RAD) - ayanamsa);
+        }
+
+        const startOfYear = Date.UTC(year, 0, 1);
+        const nextYear = Date.UTC(year + 1, 0, 1);
+        const birthUtc = Date.UTC(year, month - 1, day, Math.floor(utHours), Math.round((utHours % 1) * 60));
+        const birthDecimalYear = year + (birthUtc - startOfYear) / (nextYear - startOfYear);
+
+        return { jd, ayanamsa, birthDecimalYear, isDayBirth, isSandhya, birthPeriodLabel, sunAltDeg, isWaxing, tithiLabel, longitudes: longs };
+      }
+
+      /* -----------------------------------------------------------------------
+         4. CLASSICAL BPHS REFERENCE TABLES (VOL. 1 CH. 3 & VOL. 2 CH. 46)
+      ----------------------------------------------------------------------- */
+      const SIGNS = [
+        null,
+        { num:1,  name:'Aries',       vedic:'Mesha',      short:'Ar', ruler:'Mars',    years:7,  amsa:'Brave / Bold (Ch. 46 v.120)', quality:'Movable, fiery, nocturnal' },
+        { num:2,  name:'Taurus',      vedic:'Vrishabha',  short:'Ta', ruler:'Venus',   years:16, amsa:'Wealthy',                     quality:'Fixed, earthy, nocturnal' },
+        { num:3,  name:'Gemini',      vedic:'Mithuna',    short:'Ge', ruler:'Mercury', years:9,  amsa:'Learned',                     quality:'Dual, airy, nocturnal' },
+        { num:4,  name:'Cancer',      vedic:'Karka',      short:'Cn', ruler:'Moon',    years:21, amsa:'King (or like a king)',       quality:'Movable, watery, nocturnal' },
+        { num:5,  name:'Leo',         vedic:'Simha',      short:'Le', ruler:'Sun',     years:5,  amsa:'Respected by Government',     quality:'Fixed, fiery, diurnal' },
+        { num:6,  name:'Virgo',       vedic:'Kanya',      short:'Vi', ruler:'Mercury', years:9,  amsa:'Learned',                     quality:'Dual, earthy, diurnal' },
+        { num:7,  name:'Libra',       vedic:'Tula',       short:'Li', ruler:'Venus',   years:16, amsa:'Minister or Adviser',         quality:'Movable, airy, diurnal' },
+        { num:8,  name:'Scorpio',     vedic:'Vrishchika', short:'Sc', ruler:'Mars',    years:7,  amsa:'Resolute (unlisted in v.121)',quality:'Fixed, watery, diurnal' },
+        { num:9,  name:'Sagittarius', vedic:'Dhanu',      short:'Sg', ruler:'Jupiter', years:10, amsa:'Sinful / Karmic Test',        quality:'Dual, fiery, nocturnal' },
+        { num:10, name:'Capricorn',   vedic:'Makara',     short:'Cp', ruler:'Saturn',  years:4,  amsa:'Industrious (unlisted v.121)',quality:'Movable, earthy, nocturnal' },
+        { num:11, name:'Aquarius',    vedic:'Kumbha',     short:'Aq', ruler:'Saturn',  years:4,  amsa:'Businessman',                 quality:'Fixed, airy, diurnal' },
+        { num:12, name:'Pisces',      vedic:'Meena',      short:'Pi', ruler:'Jupiter', years:10, amsa:'Wealthy',                     quality:'Dual, watery, diurnal' }
+      ];
+
+      const NAKSHATRAS = [
+        'Aswini','Bharani','Krittika','Rohini','Mrigasira','Aridra (Ardra)',
+        'Punarvasu','Pushyami','Aslesha','Makha','Poorvaphalguni','Uttaraphalguni',
+        'Hasta','Chitra','Swati','Visakha','Anuradha','Jyestha',
+        'Moola','Poorvashadha','Uttarashadha','Sravana','Dhanishta','Satabhisha',
+        'Poorvabhadra','Uttarabhadra','Revati'
+      ];
+
+      const VIMSOTTARI_ORDER = [
+        { lord:'Ketu', years:7 }, { lord:'Venus', years:20 }, { lord:'Sun', years:6 },
+        { lord:'Moon', years:10 }, { lord:'Mars', years:7 }, { lord:'Rahu', years:18 },
+        { lord:'Jupiter', years:16 }, { lord:'Saturn', years:19 }, { lord:'Mercury', years:17 }
+      ];
+
+      // Exact BPHS Ch. 3, vv. 49–54 degree zones for Exaltation, Moolatrikona & Own Sign
+      const PLANET_META = {
+        Sun:     { code:'Su', own:[5],    exalt:{ sign:1, min:0, max:30 },  debil:7,  mt:{ sign:5,  min:0,  max:20 }, digHouse:10, dayStrong:true,   friends:['Moon','Mars','Jupiter'],    enemies:['Venus','Saturn'] },
+        Moon:    { code:'Mo', own:[4],    exalt:{ sign:2, min:0, max:3 },   debil:8,  mt:{ sign:2,  min:3,  max:30 }, digHouse:4,  dayStrong:false,  friends:['Sun','Mercury'],            enemies:[] },
+        Mars:    { code:'Ma', own:[1,8],  exalt:{ sign:10,min:0, max:30 },  debil:4,  mt:{ sign:1,  min:0,  max:12 }, digHouse:10, dayStrong:false,  friends:['Sun','Moon','Jupiter'],     enemies:['Mercury'] },
+        Mercury: { code:'Me', own:[3,6],  exalt:{ sign:6, min:0, max:15 },  debil:12, mt:{ sign:6,  min:15, max:20 }, digHouse:1,  dayStrong:'both', friends:['Sun','Venus'],              enemies:['Moon'] },
+        Jupiter: { code:'Ju', own:[9,12], exalt:{ sign:4, min:0, max:30 },  debil:10, mt:{ sign:9,  min:0,  max:10 }, digHouse:1,  dayStrong:true,   friends:['Sun','Moon','Mars'],        enemies:['Mercury','Venus'] },
+        Venus:   { code:'Ve', own:[2,7],  exalt:{ sign:12,min:0, max:30 },  debil:6,  mt:{ sign:7,  min:0,  max:15 }, digHouse:4,  dayStrong:true,   friends:['Mercury','Saturn'],         enemies:['Sun','Moon'] },
+        Saturn:  { code:'Sa', own:[10,11],exalt:{ sign:7, min:0, max:30 },  debil:1,  mt:{ sign:11, min:0,  max:20 }, digHouse:7,  dayStrong:false,  friends:['Mercury','Venus'],          enemies:['Sun','Moon','Mars'] },
+        Rahu:    { code:'Ra', own:[11],   exalt:{ sign:2, min:0, max:30 },  debil:8,  mt:null,                        digHouse:null,dayStrong:false, friends:['Jupiter','Venus','Saturn'], enemies:['Sun','Moon','Mars'] },
+        Ketu:    { code:'Ke', own:[8],    exalt:{ sign:8, min:0, max:30 },  debil:2,  mt:null,                        digHouse:null,dayStrong:false, friends:['Mars','Venus','Saturn'],    enemies:['Sun','Moon'] }
+      };
+
+      const HOUSE_DASA_TEXT = {
+        1:  { name:'1st House (Lagna)',   domain:'Health & Mind',   adverseHouse:false, favorableSummary:'Sound health and spending life with many kinds of comforts.', quote:'"In the Kalachakra Dasa of the sign in the Ascendant (Lagna Rasi) the body remains healthy and the native spends a life with many kinds of comforts. If that sign be a benefic one, the good effects are realised fully. If it be a malefic sign there is likelihood of ill health."', citation:'BPHS - 2, Ch. 46, vv. 131–132, p. 549', maleficWarning:'Likelihood of periodic ill health despite baseline comforts.' },
+        2:  { name:'2nd House (Dhana)',   domain:'Wealth & Status', adverseHouse:false, favorableSummary:'Good food, happiness of spouse & children, gains of wealth, educational progress, eloquent speech, and good society.', quote:'"In the Chakra Dasa of the sign in the second house, the native receives good food, enjoys happiness of wife and children, gains wealth, achieves progress in the educational sphere, becomes a clever conversationalist and moves in good society."', citation:'BPHS - 2, Ch. 46, vv. 133–134, p. 549', maleficWarning:'Mixed wealth, speech, and family outcomes since the sign is owned by a malefic.' },
+        3:  { name:'3rd House (Sahaja)',  domain:'Wealth & Status', adverseHouse:false, favorableSummary:'Happiness from siblings/co-borns, valour, patience, comforts, gold/ornaments/clothes, and government recognition.', quote:'"Happiness from co-borns, valour, patience, comforts, acquisition of gold, ornaments and clothes and recognition by the king or government, are the effects in the Kalachakra Dasa of the sign in the third house."', citation:'BPHS - 2, Ch. 46, vv. 135–136, p. 550', maleficWarning:'Adverse effects may also surface alongside gains because the 3rd-house sign is malefic.' },
+        4:  { name:'4th House (Sukha)',   domain:'Home & Assets',   adverseHouse:false, favorableSummary:'Good relations with kinsmen, acquisition of land, house or authority ("kingdom"), conveyances, clothes, and sound health.', quote:'"Good relations with kinsmen, acquisition of land, house or kingdom, conveyances and clothes and enjoyment of sound health, are the effects of the Chakra Dasa of the sign in the fourth house."', citation:'BPHS - 2, Ch. 46, vv. 137–138, p. 550', maleficWarning:'Domestic/property gains are tempered with adverse episodes because the 4th-house sign is malefic.' },
+        5:  { name:'5th House (Putra)',   domain:'Home & Assets',   adverseHouse:false, favorableSummary:'Family/children happiness, government favours, sound health, good friends, fame, educational progress, patience, and valour.', quote:'"Being blessed with wife and children, favours from Government, enjoyment of sound health, good relations with friends, achievement of fame, good progress in the educational sphere, patience and valour, are the effects of the Chakra Dasa of the sign in the fifth house."', citation:'BPHS - 2, Ch. 46, vv. 139–140, p. 550', maleficWarning:'Adverse results may also be experienced alongside educational/fame progress due to malefic sign rulership.' },
+        6:  { name:'6th House (Ari)',     domain:'Health & Mind',   adverseHouse:true,  favorableSummary:'Mitigation of adversity is possible if the 6th-house sign is benefic, though the 6th house remains challenging.', quote:'"Danger from the king (government), fire and weapons and possibility of suffering from diabetes, gulma and jaundice are the effects in the Chakra Dasa of the sign in the sixth house."', citation:'BPHS - 2, Ch. 46, vv. 141–142, p. 551', maleficWarning:'Full adverse effects: friction with authority/government, fire/sharp-instrument caution, and metabolic/digestive health watch.' },
+        7:  { name:'7th House (Yuvati)',  domain:'Home & Assets',   adverseHouse:false, favorableSummary:'Marriage or conjugal happiness, children, gains of produce/assets & clothes, government recognition, and fame.', quote:'"Marriage, conjugal happiness, being blessed with children, gain of agricultural products, cows and clothes, favours and recognition from the king (government) and achievement of fame, are the effects in the Chakra Dasa of the sign in the seventh house."', citation:'BPHS - 2, Ch. 46, vv. 143–144, p. 551', maleficWarning:'Only meagre good partnership/status results are realised when the 7th-house sign is malefic.' },
+        8:  { name:'8th House (Randhra)', domain:'Health & Mind',   adverseHouse:true,  favorableSummary:'Some mitigation occurs if the 8th-house sign is benefic, yet the 8th house is explicitly categorized among adverse sign dasas.', quote:'"As described above the effects of Kalachakra Dasa of the signs in the 6th, 8th and 12th house are adverse and they are favourable for the signs in the other houses."', citation:'BPHS - 2, Ch. 46, vv. 145–146 & Notes, pp. 551–553', maleficWarning:'Heightened vulnerability to obstacles, physical strain, sudden shifts, and financial caution.' },
+        9:  { name:'9th House (Dharma)',  domain:'Wealth & Status', adverseHouse:false, favorableSummary:'Felicity with family and home, prosperous enterprise, pious deeds, religious inclinations, and company of wise mentors.', quote:'"Felicity in respect of wife, children, house, agricultural activities, performance of good and pious deeds, increase in religious inclinations and privilege of moving in the company of great religious leaders, are the effects in the Chakra Dasa of the sign in the ninth house."', citation:'BPHS - 2, Ch. 46, vv. 147–148, p. 552', maleficWarning:'Only meagre dharmic/fortune results manifest if the 9th-house sign is owned by a malefic.' },
+        10: { name:'10th House (Karma)',  domain:'Wealth & Status', adverseHouse:false, favorableSummary:'High position/authority ("acquisition of kingdom"), government recognition, family happiness, success in ventures, and pious deeds.', quote:'"Acquisition of kingdom (very high position in government), recognition from the king (government), happiness from wife and children, success in ventures and performance of pious deeds, are the effects in the Chakra Dasa of the sign in the tenth house."', citation:'BPHS - 2, Ch. 46, vv. 149–150, p. 552', maleficWarning:'Good career effects are fewer when the 10th-house sign is malefic, requiring sustained effort.' },
+        11: { name:'11th House (Labha)',  domain:'Wealth & Status', adverseHouse:false, favorableSummary:'Felicity from family & kinsmen, favours from government, wealth & clothing gains, and association with noble people.', quote:'"Felicity from wife, children and kinsmen, receipt of favours from government, acquisition of wealth and clothes and association with good people, are the effects in the Chakra Dasa of the sign in the eleventh house."', citation:'BPHS - 2, Ch. 46, vv. 151–152, p. 552', maleficWarning:'Very little gain happens easily if the 11th-house sign is a malefic one.' },
+        12: { name:'12th House (Vyaya)',  domain:'Health & Mind',   adverseHouse:true,  favorableSummary:'Some good may still happen if the 12th-house sign is benefic, moderating expenditure and strain.', quote:'"Failure in efforts and ventures, pain in the body, loss of position, poverty and unnecessary expenditures are the effects in the Kalachakra Dasa of the sign in the twelfth house (Vyaya Bhava)."', citation:'BPHS - 2, Ch. 46, vv. 153–154, p. 553', maleficWarning:'Full adverse 12th-house effects: unnecessary expenditure, bodily fatigue, and careful guarding of career ventures.' }
+      };
+
+      const DJ_HAZARDS = {
+        Sun: 'danger from fire',
+        Moon: 'danger from water',
+        Mars: 'danger from weapons/sharp objects',
+        Mercury: 'windy (vata) troubles',
+        Saturn: 'gulma / abdominal strain',
+        Rahu: 'danger from poison/toxins',
+        Ketu: 'danger from poison/toxins'
+      };
+
+      // All 108 Kalachakra Pada tables (BPHS - 2, Ch. 46, vv. 56–84)
+      const KC_GROUPS = {
+        S1: {
+          1: { chakra:'Savya',   span:100, deha:1,  jeeva:9,  amsa:1,  seq:[1,2,3,4,5,6,7,8,9] },
+          2: { chakra:'Savya',   span:85,  deha:10, jeeva:3,  amsa:10, seq:[10,11,12,8,7,6,4,5,3] },
+          3: { chakra:'Savya',   span:83,  deha:2,  jeeva:3,  amsa:2,  seq:[2,1,12,11,10,9,1,2,3] },
+          4: { chakra:'Savya',   span:86,  deha:4,  jeeva:12, amsa:4,  seq:[4,5,6,7,8,9,10,11,12] }
+        },
+        S2: {
+          1: { chakra:'Savya',   span:100, deha:8,  jeeva:12, amsa:8,  seq:[8,7,6,4,5,3,2,1,12] },
+          2: { chakra:'Savya',   span:85,  deha:11, jeeva:6,  amsa:11, seq:[11,10,9,1,2,3,4,5,6] },
+          3: { chakra:'Savya',   span:83,  deha:7,  jeeva:6,  amsa:7,  seq:[7,8,9,10,11,12,8,7,6] },
+          4: { chakra:'Savya',   span:86,  deha:4,  jeeva:9,  amsa:4,  seq:[4,5,3,2,1,12,11,10,9] }
+        },
+        A1: {
+          1: { chakra:'Apsavya', span:86,  deha:4,  jeeva:9,  amsa:9,  seq:[9,10,11,12,1,2,3,5,4] },
+          2: { chakra:'Apsavya', span:83,  deha:7,  jeeva:6,  amsa:6,  seq:[6,7,8,12,11,10,9,8,7] },
+          3: { chakra:'Apsavya', span:85,  deha:11, jeeva:6,  amsa:11, seq:[6,5,4,3,2,1,9,10,11] },
+          4: { chakra:'Apsavya', span:100, deha:8,  jeeva:12, amsa:12, seq:[12,1,2,3,5,4,6,7,8] }
+        },
+        A2: {
+          1: { chakra:'Apsavya', span:86,  deha:4,  jeeva:12, amsa:12, seq:[12,11,10,9,8,7,6,5,4] },
+          2: { chakra:'Apsavya', span:83,  deha:2,  jeeva:3,  amsa:11, seq:[3,2,1,9,10,11,12,1,2] },
+          3: { chakra:'Apsavya', span:85,  deha:10, jeeva:3,  amsa:10, seq:[3,5,4,6,7,8,12,11,10] },
+          4: { chakra:'Apsavya', span:100, deha:1,  jeeva:9,  amsa:9,  seq:[9,8,7,6,5,4,3,2,1] }
+        }
+      };
+      // Direct 27-entry lookup array for O(1) nakshatra -> Kalachakra group
+      const NAK_KC_GROUP = [
+        'S1','S2','S1','A1','A2','A2', 'S1','S2','S1','A1','A2','A2',
+        'S1','S2','S1','A1','A2','A2', 'S1','S2','S1','A1','A2','A2',
+        'S1','S2','S1'
+      ];
+
+      function detectGati(prevSign, curSign) {
+        if (!prevSign || !curSign) return { type: 'Normal', adverse: false, desc: 'Starting period of Kalachakra sequence.' };
+        const pair = `${prevSign}-${curSign}`;
+        if (pair === '6-4' || pair === '5-3' || pair === '4-6' || pair === '3-5') {
+          return { type: 'Mandooki Gati (Frog Jump)', adverse: true, desc: 'Mandooki gati (BPHS - 2, Ch. 46, vv. 99–102, 106) indicates distress to friends, relations, elders, feverish tendencies, or adversary friction.' };
+        }
+        if (pair === '5-4' || pair === '4-5') {
+          return { type: 'Markati Gati (Monkey Movement)', adverse: true, desc: 'Markati gati (BPHS - 2, Ch. 46, vv. 100, 103, 107) cautions against asset/position loss, lethargy, watery hazards, or stress to elders.' };
+        }
+        if (pair === '12-8' || pair === '9-1' || pair === '8-12' || pair === '1-9') {
+          return { type: 'Simhavlokan Gati (Lion Glance)', adverse: true, desc: 'Simhavlokan gati (BPHS - 2, Ch. 46, vv. 100, 104–105, 108) warns of residential disruption, relational strain, and physical/accident vigilance.' };
+        }
+        return { type: 'Sequential (Favourable)', adverse: false, desc: `Smooth transition from ${SIGNS[prevSign].name} to ${SIGNS[curSign].name} with no Mandooki, Markati, or Simhavlokan disruption.` };
+      }
+
+      /* -----------------------------------------------------------------------
+         5. COMPLETE BPHS CHART ANALYSIS & PREDICTION ENGINE
+      ----------------------------------------------------------------------- */
+      const PLANET_NAMES = ['Sun','Moon','Mars','Mercury','Jupiter','Venus','Saturn','Rahu','Ketu'];
+      const BENEFIC_SIGN_LORDS = new Set(['Jupiter','Venus','Mercury','Moon']);
+      const isSignBenefic = (s) => BENEFIC_SIGN_LORDS.has(SIGNS[s].ruler);
+
+      function analyzeChart(profile) {
+        const eph = computeEphemeris(profile);
+        const longs = eph.longitudes;
+        const lagnaSign = Math.floor(longs.Ascendant / 30) + 1;
+        const lagnaDeg = longs.Ascendant % 30;
+        const lagnaRuler = SIGNS[lagnaSign].ruler;
+        const houseOfSign = (s) => ((s - lagnaSign + 12) % 12) + 1;
+
+        const planetsBySign = Array.from({ length: 13 }, () => []);
+        const planets = {};
+
+        for (const name of PLANET_NAMES) {
+          const lon = longs[name];
+          const signNum = Math.floor(lon / 30) + 1;
+          const deg = lon % 30;
+          const nakI = Math.floor((lon * 60) / 800);
+          const nakP = Math.floor(((lon * 60) % 800) / 200) + 1;
+          planets[name] = { name, code: PLANET_META[name].code, lon, signNum, deg, house: houseOfSign(signNum), nakName: NAKSHATRAS[nakI], pada: nakP };
+          planetsBySign[signNum].push(name);
+        }
+
+        const baseMalefic = (n) => n === 'Moon' ? !eph.isWaxing : (n !== 'Jupiter' && n !== 'Venus' && n !== 'Mercury');
+        const mercuryConjMalefic = planetsBySign[planets.Mercury.signNum].some((o) => o !== 'Mercury' && baseMalefic(o));
+
+        for (const name of PLANET_NAMES) {
+          const p = planets[name];
+          const m = PLANET_META[name];
+          const ruler = SIGNS[p.signNum].ruler;
+
+          p.isBenefic = name === 'Mercury' ? !mercuryConjMalefic : !baseMalefic(name);
+          p.mercuryAfflicted = name === 'Mercury' && mercuryConjMalefic;
+
+          // Exact degree-checked Exaltation -> Moolatrikona -> Own Sign -> Debilitation -> Friend/Enemy/Neutral
+          if (p.signNum === m.exalt.sign && p.deg >= m.exalt.min && p.deg <= m.exalt.max) {
+            p.dignity = 'Exalted'; p.auspPct = 100;
+          } else if (m.mt && p.signNum === m.mt.sign && p.deg >= m.mt.min && p.deg <= m.mt.max) {
+            p.dignity = 'Moolatrikona'; p.auspPct = 75;
+          } else if (m.own.includes(p.signNum)) {
+            p.dignity = 'Own Sign'; p.auspPct = 50;
+          } else if (p.signNum === m.debil) {
+            p.dignity = 'Debilitated'; p.auspPct = 0;
+          } else if (m.friends.includes(ruler)) {
+            p.dignity = 'Friendly Sign'; p.auspPct = 25;
+          } else if (m.enemies.includes(ruler)) {
+            p.dignity = 'Enemy Sign'; p.auspPct = 0;
+          } else {
+            p.dignity = 'Neutral Sign'; p.auspPct = 12.5;
+          }
+
+          p.hasDigbala = m.digHouse === p.house;
+          p.zeroDigbala = m.digHouse !== null && ((m.digHouse + 5) % 12) + 1 === p.house;
+          p.timeStrong = m.dayStrong === 'both' ? true : (m.dayStrong ? eph.isDayBirth : !eph.isDayBirth);
+
+          const notes = [`${p.dignity} (${p.auspPct}% BPHS ratio)`];
+          notes.push(p.mercuryAfflicted ? 'turns malefic by joining malefic(s)' : (p.isBenefic ? 'natural benefic' : 'natural malefic'));
+          if (p.hasDigbala) notes.push('full Digbala');
+          else if (p.zeroDigbala) notes.push('zero Digbala');
+          p.statusText = notes.join('; ');
+        }
+
+        // Janma Nakshatra & Pada from Sidereal Moon
+        const moonKalas = longs.Moon * 60;
+        const nakIdx = Math.floor(moonKalas / 800);
+        const nakPastKalas = moonKalas % 800;
+        const padaNum = Math.floor(nakPastKalas / 200) + 1;
+        const padaPastKalas = nakPastKalas % 200;
+        const nakName = NAKSHATRAS[nakIdx];
+
+        /* ----- 1. KALACHAKRA DASA TIMELINE ----- */
+        const kcCfg = KC_GROUPS[NAK_KC_GROUP[nakIdx]][padaNum];
+        const kcExpiredAtBirth = (padaPastKalas * kcCfg.span) / 200;
+        const kcTimeline = [];
+        let cursor = -kcExpiredAtBirth;
+        for (let cycle = 0; cycle < 3 && cursor < 96; cycle++) {
+          for (let i = 0; i < kcCfg.seq.length; i++) {
+            const signNum = kcCfg.seq[i];
+            const dur = SIGNS[signNum].years;
+            const startY = eph.birthDecimalYear + cursor;
+            const endY = startY + dur;
+            const prevSign = i > 0 ? kcCfg.seq[i - 1] : (cycle > 0 ? kcCfg.seq[kcCfg.seq.length - 1] : null);
+            if (endY > eph.birthDecimalYear) {
+              const hNum = houseOfSign(signNum);
+              const gati = detectGati(prevSign, signNum);
+              kcTimeline.push({
+                signNum,
+                label: SIGNS[signNum].name,
+                houseNum: hNum,
+                house: ordinal(hNum),
+                start: Math.max(eph.birthDecimalYear, startY),
+                end: endY,
+                gati,
+                note: `${SIGNS[signNum].name} (${ordinal(hNum)} House · ${dur}y) — ${gati.type}`
+              });
+            }
+            cursor += dur;
+          }
+        }
+
+        /* ----- 2. CHAKRA DASA TIMELINE (Day -> Lagna Lord, Night -> Lagna, Sandhya -> 2nd) ----- */
+        const chakraStartSign = eph.isSandhya
+          ? (lagnaSign % 12) + 1
+          : (eph.isDayBirth ? planets[lagnaRuler].signNum : lagnaSign);
+        const chakraTimeline = [];
+        for (let i = 0; i < 12; i++) {
+          const signNum = ((chakraStartSign - 1 + i) % 12) + 1;
+          const hNum = houseOfSign(signNum);
+          const start = eph.birthDecimalYear + i * 10;
+          chakraTimeline.push({
+            signNum,
+            label: `${SIGNS[signNum].name} (${ordinal(hNum)})`,
+            houseNum: hNum,
+            house: ordinal(hNum),
+            start,
+            end: start + 10,
+            note: `10-year Chakra Dasa of ${SIGNS[signNum].name} (${HOUSE_DASA_TEXT[hNum].name})`
+          });
+        }
+
+        /* ----- 3. VIMSOTTARI DASA & ANTARDASA TIMELINE ----- */
+        const startVimIdx = nakIdx % 9;
+        const remFrac = (800 - nakPastKalas) / 800;
+        const vimTimeline = [];
+        const vimSubTimeline = [];
+        let vCursor = eph.birthDecimalYear;
+
+        for (let k = 0; k < 12 && vCursor <= eph.birthDecimalYear + 100; k++) {
+          const idx = (startVimIdx + k) % 9;
+          const md = VIMSOTTARI_ORDER[idx];
+          const mdStartFull = k === 0 ? vCursor - md.years * (1 - remFrac) : vCursor;
+          const mdEnd = k === 0 ? vCursor + md.years * remFrac : vCursor + md.years;
+
+          vimTimeline.push({
+            lord: md.lord,
+            label: `${md.lord} MD`,
+            house: `H${planets[md.lord].house}`,
+            start: k === 0 ? eph.birthDecimalYear : mdStartFull,
+            end: mdEnd,
+            fullYears: md.years,
+            note: `${md.lord} Mahadasa (${md.lord} in ${SIGNS[planets[md.lord].signNum].name}, H${planets[md.lord].house} — ${planets[md.lord].dignity})`
+          });
+
+          let adCursor = mdStartFull;
+          for (let j = 0; j < 9; j++) {
+            const adObj = VIMSOTTARI_ORDER[(idx + j) % 9];
+            const adEnd = adCursor + (md.years * adObj.years) / 120;
+            if (adEnd > eph.birthDecimalYear) {
+              const s = Math.max(eph.birthDecimalYear, adCursor);
+              vimSubTimeline.push({
+                mdLord: md.lord,
+                adLord: adObj.lord,
+                fullLabel: `${md.lord} MD · ${adObj.lord} AD`,
+                house: `H${planets[md.lord].house} / H${planets[adObj.lord].house}`,
+                start: s,
+                end: adEnd,
+                note: `${md.lord} Mahadasa · ${adObj.lord} Antardasa (${formatMonthYear(s)} – ${formatMonthYear(adEnd)})`
+              });
+            }
+            adCursor = adEnd;
+          }
+          vCursor = mdEnd;
+        }
+
+        /* ----- TARGET YEAR LOOKUPS ----- */
+        const targetYear = Math.max(Math.ceil(eph.birthDecimalYear), parseInt(profile.forecastYear, 10) || 2027);
+        const targetSample = targetYear + 0.5;
+        const targetAge = Math.max(0, Math.floor(targetSample - eph.birthDecimalYear));
+
+        const activeKC = findInterval(kcTimeline, targetSample);
+        const activeCH = findInterval(chakraTimeline, targetSample);
+        const activeVM = findInterval(vimSubTimeline, targetSample);
+        const activeMD = findInterval(vimTimeline, targetSample);
+
+        /* ----- GENERATE PREDICTIONS ----- */
+        const predictions = [];
+        const kcSign = activeKC.signNum;
+        const kcHouse = activeKC.houseNum;
+        const kcSignBenefic = isSignBenefic(kcSign);
+        const kcPlanets = planetsBySign[kcSign].map((n) => planets[n]);
+        const kcStrongInLagna = kcPlanets.filter((p) => p.auspPct >= 50);
+        const kcHouseInfo = HOUSE_DASA_TEXT[kcHouse];
+
+        if (!kcHouseInfo.adverseHouse) {
+          predictions.push({
+            id: 'kc-house-main', polarity: 'positive', domain: kcHouseInfo.domain, system: 'Kalachakra Dasa',
+            title: `${SIGNS[kcSign].name} (${kcHouseInfo.name}): Primary Year Gains`,
+            summary: kcHouseInfo.favorableSummary,
+            cause: `${SIGNS[kcSign].name} Kalachakra Dasa (${formatMonthYear(activeKC.start)} – ${formatMonthYear(activeKC.end)}) activates your ${kcHouseInfo.name}.`,
+            quote: kcHouseInfo.quote, citation: kcHouseInfo.citation,
+            strength: kcSignBenefic ? 'High (Benefic Sign)' : 'Active (Qualified)'
+          });
+        } else {
+          predictions.push({
+            id: 'kc-house-adverse', polarity: 'negative', domain: kcHouseInfo.domain, system: 'Kalachakra Dasa',
+            title: `${SIGNS[kcSign].name} (${kcHouseInfo.name}): Adverse House Vigilance`,
+            summary: kcHouseInfo.maleficWarning,
+            cause: `Active Kalachakra sign ${SIGNS[kcSign].name} falls in the ${kcHouseInfo.name}, one of the 3 adverse houses (6th, 8th, 12th) in BPHS Ch. 46.`,
+            quote: kcHouseInfo.quote, citation: kcHouseInfo.citation,
+            strength: kcSignBenefic ? 'Moderated by Benefic Sign' : 'High Caution'
+          });
+          if (kcSignBenefic) {
+            predictions.push({
+              id: 'kc-adverse-mitigation', polarity: 'positive', domain: 'Dasa Mechanics', system: 'Kalachakra Dasa',
+              title: `Benefic ${SIGNS[kcSign].name} Cushions ${kcHouseInfo.name} Friction`,
+              summary: kcHouseInfo.favorableSummary,
+              cause: `${SIGNS[kcSign].name} is owned by benefic ${SIGNS[kcSign].ruler}, which mitigates the harshness of an adverse house.`,
+              quote: '"There will be some mitigation of evil effects in the case of a benefic sign" / "Some good may happen if the sign be a benefic."',
+              citation: 'BPHS - 2, Ch. 46, vv. 141–154, pp. 551–553', strength: 'Protective'
+            });
+          }
+        }
+
+        if (kcHouse === 1 && kcStrongInLagna.length > 0) {
+          predictions.push({
+            id: 'kc-lagna-royal', polarity: 'positive', domain: 'Wealth & Status', system: 'Kalachakra Dasa',
+            title: 'Government Recognition, Respect & Wealth Acquisition',
+            summary: `Strong potential for honour from government/authority and direct financial growth in ${targetYear}.`,
+            cause: `${kcStrongInLagna.map((p) => `${p.name} (${p.dignity})`).join(', ')} occupies the Ascendant (${SIGNS[kcSign].name}) during its active Kalachakra Dasa.`,
+            quote: '"If a planet in exaltation or in its own sign occupies the Ascendant, the native is respected by the king or government and acquires wealth."',
+            citation: 'BPHS - 2, Ch. 46, vv. 131–132, p. 549', strength: 'High'
+          });
+        }
+
+        if (!kcSignBenefic) {
+          predictions.push({
+            id: 'kc-malefic-sign', polarity: 'negative', domain: 'Health & Mind', system: 'Kalachakra Dasa',
+            title: `Malefic Sign (${SIGNS[kcSign].name}): Health & Inner Distress Watch`,
+            summary: kcHouse === 1
+              ? 'Periodic ill health and bodily/soul strain can occur alongside external comforts.'
+              : `Because ${SIGNS[kcSign].name} is owned by malefic ${SIGNS[kcSign].ruler}, physical/mental pressure can accompany outward milestones.`,
+            cause: `BPHS treats signs owned by Sun, Mars, or Saturn as malefic signs; ${SIGNS[kcSign].name} is ruled by ${SIGNS[kcSign].ruler}.`,
+            quote: '"In the Dasa of the signs owned by malefics the body and soul will be in distress."',
+            citation: 'BPHS - 2, Ch. 46, vv. 129–130 & Notes, pp. 549, 553', strength: 'Key Caution'
+          });
+        } else {
+          predictions.push({
+            id: 'kc-benefic-sign', polarity: 'positive', domain: 'Dasa Mechanics', system: 'Kalachakra Dasa',
+            title: `Benefic Sign (${SIGNS[kcSign].name}) Favours Full Realisation`,
+            summary: `Because ${SIGNS[kcSign].name} is ruled by natural benefic ${SIGNS[kcSign].ruler}, favourable themes unfold with smoother momentum.`,
+            cause: 'Benefic sign ownership boosts the constructive yield of the active Kalachakra period.',
+            quote: '"The effects will be favourable in the Dasa of the signs owned by benefics."',
+            citation: 'BPHS - 2, Ch. 46, vv. 129–130, p. 549', strength: 'High'
+          });
+        }
+
+        const kcOppositePlanets = kcPlanets.filter((p) => p.isBenefic !== kcSignBenefic);
+        if (kcOppositePlanets.length > 0) {
+          const oppNames = kcOppositePlanets.map((p) => p.name).join(', ');
+          predictions.push({
+            id: 'kc-mixed-occ', polarity: 'mixed', domain: 'Dasa Mechanics', system: 'Kalachakra Dasa',
+            title: `${oppNames} in ${SIGNS[kcSign].name} Blends Results`,
+            summary: `Presence of ${oppNames} inside ${SIGNS[kcSign].name} creates a mixed blend of favourable and demanding episodes.`,
+            cause: `${kcSignBenefic ? 'Benefic' : 'Malefic'} sign ${SIGNS[kcSign].name} is occupied by ${kcSignBenefic ? 'malefic' : 'benefic'} ${oppNames}.`,
+            quote: '"If a malefic sign is occupied by a benefic planet or if a benefic sign is occupied by a malefic planet, the effects will be of a mixed nature."',
+            citation: 'BPHS - 2, Ch. 46, vv. 129–130, p. 549', strength: 'Mixed Nature'
+          });
+        }
+
+        predictions.push({
+          id: 'kc-gati', polarity: activeKC.gati.adverse ? 'negative' : 'positive', domain: 'Dasa Mechanics', system: 'Kalachakra Dasa',
+          title: `Gati (Movement): ${activeKC.gati.type}`,
+          summary: activeKC.gati.desc,
+          cause: `Evaluates the directional jump into ${SIGNS[kcSign].name} within your ${kcCfg.chakra} Kalachakra sequence.`,
+          quote: '"The Dasa of the signs with Mandooki, Markati and Simhavlokan movements (gati) are unfavourable and the Dasas of the other signs are favourable."',
+          citation: 'BPHS - 2, Ch. 46, vv. 99–108 & Notes, pp. 544–545, 553',
+          strength: activeKC.gati.adverse ? 'High Caution' : 'Structural Support'
+        });
+
+        predictions.push({
+          id: 'kc-amsa', polarity: kcCfg.amsa === 9 ? 'mixed' : 'positive', domain: 'Wealth & Status', system: 'Kalachakra Dasa',
+          title: `${SIGNS[kcCfg.amsa].name} Amsa Archetype: ${SIGNS[kcCfg.amsa].amsa}`,
+          summary: `Birth in ${nakName} Pada ${padaNum} links your Kalachakra baseline to "${SIGNS[kcCfg.amsa].amsa}" themes.`,
+          cause: `${kcCfg.chakra} Kalachakra chart assigns ${SIGNS[kcCfg.amsa].name} Amsa to ${nakName} Pada ${padaNum}.`,
+          quote: `Kalachakra Amsa classification (BPHS - 2, Ch. 46, vv. 120–122, p. 547): ${SIGNS[kcCfg.amsa].name} Amsa — ${SIGNS[kcCfg.amsa].amsa}.`,
+          citation: 'BPHS - 2, Ch. 46, vv. 120–122, p. 547', strength: 'Baseline'
+        });
+
+        // Deha & Jeeva Pillars
+        const dehaPlanets = planetsBySign[kcCfg.deha].map((n) => planets[n]);
+        const jeevaPlanets = planetsBySign[kcCfg.jeeva].map((n) => planets[n]);
+        const djAll = kcCfg.deha === kcCfg.jeeva ? dehaPlanets : [...dehaPlanets, ...jeevaPlanets];
+        const djMalefics = djAll.filter((p) => !p.isBenefic);
+        const djBenefics = djAll.filter((p) => p.isBenefic);
+
+        if (dehaPlanets.some((p) => !p.isBenefic)) {
+          const mNames = dehaPlanets.filter((p) => !p.isBenefic).map((p) => `${p.name} (${DJ_HAZARDS[p.name] || 'health strain'})`).join(', ');
+          predictions.push({
+            id: 'dj-deha-malefic', polarity: 'negative', domain: 'Safety & Baseline', system: 'Kalachakra Dasa',
+            title: `Malefic in Deha (${SIGNS[kcCfg.deha].name}): Health & Element Watch`,
+            summary: `Baseline physical vulnerability noted via ${mNames} occupying your Kalachakra Deha (body) sign.`,
+            cause: `${SIGNS[kcCfg.deha].name} is your Deha sign and hosts malefic planet(s).`,
+            quote: '"If there be a malefic in Deha sign the native suffers ill health... Sun: fire, Moon: water, Mars: weapons, Saturn: gulma, Rahu/Ketu: poison."',
+            citation: 'BPHS - 2, Ch. 46, vv. 123–128, p. 548', strength: 'Baseline Caution'
+          });
+        }
+
+        if (jeevaPlanets.some((p) => !p.isBenefic)) {
+          const mNames = jeevaPlanets.filter((p) => !p.isBenefic).map((p) => `${p.name} (${DJ_HAZARDS[p.name] || 'stress'})`).join(', ');
+          predictions.push({
+            id: 'dj-jeeva-malefic', polarity: 'negative', domain: 'Safety & Baseline', system: 'Kalachakra Dasa',
+            title: `Malefic in Jeeva (${SIGNS[kcCfg.jeeva].name}): Timidity & Caution`,
+            summary: `Presence of ${mNames} in Jeeva (life-force) sign advises emotional steadiness and element caution.`,
+            cause: `${SIGNS[kcCfg.jeeva].name} is your Jeeva sign and hosts malefic planet(s).`,
+            quote: '"A malefic in a Jeeva sign will make the native very timid."',
+            citation: 'BPHS - 2, Ch. 46, vv. 123–128, p. 548', strength: 'Baseline Caution'
+          });
+        }
+
+        if (djAll.some((p) => p.name === 'Moon' && p.isBenefic)) {
+          predictions.push({
+            id: 'dj-moon-water', polarity: 'negative', domain: 'Safety & Baseline', system: 'Kalachakra Dasa',
+            title: `Moon in ${planets.Moon.signNum === kcCfg.deha ? 'Deha' : 'Jeeva'} Sign: Caution Around Water`,
+            summary: 'Although your waxing Moon is a natural benefic, its placement in a Kalachakra pillar carries a specific classical warning around water.',
+            cause: `Natal Moon sits in ${SIGNS[planets.Moon.signNum].name}, one of your Deha/Jeeva signs.`,
+            quote: '"Moon will there cause danger from water."',
+            citation: 'BPHS - 2, Ch. 46, vv. 123–128, p. 548', strength: 'Baseline Caution'
+          });
+        }
+
+        if (djBenefics.length > 0 && djMalefics.length === 0) {
+          predictions.push({
+            id: 'dj-benefic-only', polarity: 'positive', domain: 'Safety & Baseline', system: 'Kalachakra Dasa',
+            title: 'Benefic Protection on Deha–Jeeva Pillars',
+            summary: `${djBenefics.map((p) => p.name).join(', ')} occupies your Deha/Jeeva axis without malefic affliction—supporting wealth, comfort, and vitality.`,
+            cause: `Unblemished benefic placement across Deha (${SIGNS[kcCfg.deha].name}) and Jeeva (${SIGNS[kcCfg.jeeva].name}).`,
+            quote: '"If the Deha-Jeeva signs are occupied by Mercury, Jupiter and Venus, the native will be wealthy and will enjoy all kinds of comforts and good health."',
+            citation: 'BPHS - 2, Ch. 46, vv. 123–128, p. 548', strength: 'Protective'
+          });
+        } else if (djBenefics.length > 0 && djMalefics.length > 0) {
+          predictions.push({
+            id: 'dj-mixed', polarity: 'mixed', domain: 'Safety & Baseline', system: 'Kalachakra Dasa',
+            title: 'Mixed Deha–Jeeva Signature (Benefic + Malefic)',
+            summary: `Benefic ${djBenefics.map((p) => p.name).join('/')} cushions malefic ${djMalefics.map((p) => p.name).join('/')} across your Deha–Jeeva signs, keeping baseline vitality balanced.`,
+            cause: `Deha (${SIGNS[kcCfg.deha].name}) and Jeeva (${SIGNS[kcCfg.jeeva].name}) hold both benefic and malefic planets.`,
+            quote: '"Mixed results may be expected if the signs are occupied by both benefics and malefics."',
+            citation: 'BPHS - 2, Ch. 46, vv. 123–128, p. 548', strength: 'Balanced Mix'
+          });
+        }
+
+        // Chakra Dasa (10-Year Secondary Engine)
+        const chSign = activeCH.signNum;
+        const chHouse = activeCH.houseNum;
+        const chSignBenefic = isSignBenefic(chSign);
+        const chHouseInfo = HOUSE_DASA_TEXT[chHouse];
+        const chPlanets = planetsBySign[chSign].map((n) => planets[n]);
+        const chOppositePlanets = chPlanets.filter((p) => p.isBenefic !== chSignBenefic);
+
+        predictions.push({
+          id: 'ch-main', polarity: chHouseInfo.adverseHouse ? 'negative' : 'positive', domain: chHouseInfo.domain, system: 'Chakra Dasa',
+          title: `10-Year Chakra Dasa: ${SIGNS[chSign].name} (${chHouseInfo.name})`,
+          summary: chHouseInfo.adverseHouse ? chHouseInfo.maleficWarning : chHouseInfo.favorableSummary,
+          cause: `${eph.birthPeriodLabel} birth starts Chakra Dasa from ${SIGNS[chakraStartSign].name}; ${SIGNS[chSign].name} runs ${Math.floor(activeCH.start)}–${Math.floor(activeCH.end)}.`,
+          quote: chHouseInfo.quote, citation: chHouseInfo.citation,
+          strength: chHouseInfo.adverseHouse ? (chSignBenefic ? 'Moderated Caution' : 'High Caution') : (chSignBenefic ? 'High (Benefic Sign)' : 'Measured')
+        });
+
+        if (chOppositePlanets.length > 0) {
+          const opp = chOppositePlanets.map((p) => p.name).join(', ');
+          predictions.push({
+            id: 'ch-mixed-occ', polarity: 'mixed', domain: chHouseInfo.domain, system: 'Chakra Dasa',
+            title: `${opp} Modifies ${SIGNS[chSign].name} Chakra Dasa to Mixed`,
+            summary: `While ${SIGNS[chSign].name} activates ${chHouseInfo.name} themes, ${opp}'s opposite nature introduces delays, adjustments, or mixed expression.`,
+            cause: `${chSignBenefic ? 'Benefic' : 'Malefic'} sign ${SIGNS[chSign].name} contains ${chSignBenefic ? 'malefic' : 'benefic'} ${opp}.`,
+            quote: '"If a benefic sign is occupied by a malefic planet, the effects will be of a mixed nature."',
+            citation: 'BPHS - 2, Ch. 46, vv. 129–130, p. 549', strength: 'Mixed Nature'
+          });
+        }
+
+        // Vimsottari Dasa Planetary Mechanics
+        const mdP = planets[activeVM.mdLord];
+        const adP = planets[activeVM.adLord];
+        const relPos = ((adP.signNum - mdP.signNum + 12) % 12) + 1;
+        const isTempFriend = relPos === 2 || relPos === 3 || relPos === 4 || relPos === 10 || relPos === 11 || relPos === 12;
+
+        predictions.push({
+          id: 'vim-md-dignity', polarity: mdP.auspPct >= 50 ? 'positive' : (mdP.auspPct >= 25 ? 'mixed' : 'negative'), domain: 'Dasa Mechanics', system: 'Vimsottari Dasa',
+          title: `Mahadasa Lord ${mdP.name}: ${mdP.dignity} (${mdP.auspPct}% Auspicious)`,
+          summary: `${mdP.name} operates from ${SIGNS[mdP.signNum].name} (House ${mdP.house}) across ${formatMonthYear(activeMD.start)} – ${formatMonthYear(activeMD.end)}.`,
+          cause: `BPHS Ch. 3 ratio of effects assigns ${mdP.auspPct}% auspicious capacity to ${mdP.dignity.toLowerCase()} placement${mdP.zeroDigbala ? ', tempered by zero Digbala in H' + mdP.house : mdP.hasDigbala ? ', boosted by full Digbala' : ''}.`,
+          quote: '"A planet in exaltation gives fully good effects while in Moolatrikona it is bereft by one-fourth (75%). It is half beneficial (50%) in its own house, one-fourth in a friendly sign, one-eighth in an equal\'s sign, and nil in debilitation or enemy\'s camp."',
+          citation: 'BPHS - 1, Ch. 3, vv. 59–60, p. 41', strength: `${mdP.auspPct}% BPHS Ratio`
+        });
+
+        predictions.push({
+          id: 'vim-ad-relation', polarity: isTempFriend && !adP.mercuryAfflicted ? 'positive' : (isTempFriend ? 'mixed' : 'negative'), domain: 'Dasa Mechanics', system: 'Vimsottari Dasa',
+          title: `Antardasa ${mdP.name}–${adP.name}: ${isTempFriend ? 'Temporary Mutual Friends' : 'Temporary Horoscopic Enmity'}`,
+          summary: `${adP.name} sits in the ${ordinal(relPos)} sign from ${mdP.name} (${formatMonthYear(activeVM.start)} – ${formatMonthYear(activeVM.end)})${adP.mercuryAfflicted ? '; note Mercury turns malefic via malefic conjunction.' : '.'}`,
+          cause: 'BPHS Ch. 3 v. 56 defines planets in the 2nd, 3rd, 4th, 10th, 11th, or 12th from each other as temporary friends (enmity otherwise).',
+          quote: '"The planet posited in the 10th, 4th, 11th, 3rd, 2nd or the 12th from another becomes mutual friend. There is enmity otherwise."',
+          citation: 'BPHS - 1, Ch. 3, v. 56, p. 40', strength: isTempFriend ? 'Cooperative' : 'Friction Watch'
+        });
+
+        if (adP.mercuryAfflicted || mdP.mercuryAfflicted) {
+          const malConj = planetsBySign[planets.Mercury.signNum].filter((n) => n !== 'Mercury' && baseMalefic(n)).join(' & ');
+          predictions.push({
+            id: 'vim-mercury-malefic', polarity: 'negative', domain: 'Dasa Mechanics', system: 'Vimsottari Dasa',
+            title: 'Active Mercury Turns Malefic by Conjunction',
+            summary: `Because Mercury shares ${SIGNS[planets.Mercury.signNum].name} with natural malefic(s), its gentle benefic quality turns sharp and demanding.`,
+            cause: `Mercury is conjunct ${malConj}.`,
+            quote: '"Mercury, however, is a malefic if he joins a malefic."',
+            citation: 'BPHS - 1, Ch. 3, v. 11 & Notes, pp. 27–28', strength: 'Moderate Caution'
+          });
+        }
+
+        if (mdP.zeroDigbala || (!mdP.timeStrong && !mdP.isBenefic)) {
+          predictions.push({
+            id: 'vim-md-tempering', polarity: 'negative', domain: 'Dasa Mechanics', system: 'Vimsottari Dasa',
+            title: `Directional / Time-of-Birth Tempering on ${mdP.name}`,
+            summary: `${mdP.name} experiences partial strength reduction due to ${mdP.zeroDigbala ? `having zero Digbala in House ${mdP.house}` : `${eph.isDayBirth ? 'daytime' : 'nighttime'} birth timing`}.`,
+            cause: 'BPHS Ch. 3 evaluates directional strength (Digbala) and diurnal/nocturnal/Paksha timing alongside sign dignity.',
+            quote: 'Sun/Jupiter/Venus are strong by day; Moon/Mars/Saturn by night; Mercury both. Planets opposite their Digbala house receive zero directional strength.',
+            citation: 'BPHS - 1, Ch. 3, vv. 35–38 & Notes, pp. 35–36', strength: 'Moderate Caution'
+          });
+        }
+
+        // Pre-compute polarity counts & search index once per chart
+        let posCount = 0, negCount = 0, mixCount = 0;
+        for (const p of predictions) {
+          if (p.polarity === 'positive') posCount++;
+          else if (p.polarity === 'negative') negCount++;
+          else mixCount++;
+          p._search = `${p.title} ${p.summary} ${p.cause} ${p.system} ${p.domain}`.toLowerCase();
+        }
+
+        let verdict = 'Mixed / Balanced', verdictTone = 'amber';
+        if (posCount >= negCount + 2 && !kcHouseInfo.adverseHouse) { verdict = 'Strongly Favourable'; verdictTone = 'emerald'; }
+        else if (posCount >= negCount) { verdict = 'Mixed-to-Favourable'; verdictTone = 'emerald'; }
+        else if (negCount >= posCount + 2) { verdict = 'Cautionary / Discipline Year'; verdictTone = 'rose'; }
+
+        // 4 Counter-Force Tensions
+        const tensions = [
+          {
+            id: 't-kalachakra', title: '1. Kalachakra Focus', subtitle: `${SIGNS[kcSign].name} (${kcHouseInfo.name})`,
+            verdict: !kcHouseInfo.adverseHouse && kcSignBenefic ? 'Constructive Tailwind' : (kcHouseInfo.adverseHouse ? 'Careful Navigation' : 'Mixed-to-Favourable'),
+            positiveTitle: `${kcHouseInfo.name} & ${activeKC.gati.adverse ? 'Amsa Anchor' : 'Smooth Gati'}`,
+            positivePoints: [
+              !kcHouseInfo.adverseHouse ? kcHouseInfo.favorableSummary : `Amsa anchor: ${SIGNS[kcCfg.amsa].name} Amsa (${SIGNS[kcCfg.amsa].amsa})`,
+              kcHouse === 1 && kcStrongInLagna.length ? 'Own/Exalted planet in Lagna triggers government respect & wealth acquisition (vv. 131–132)' : `Sign duration: ${SIGNS[kcSign].years} years (${formatMonthYear(activeKC.start)} – ${formatMonthYear(activeKC.end)})`,
+              !activeKC.gati.adverse ? activeKC.gati.desc : 'Awareness of Gati allows proactive risk management'
+            ],
+            negativeTitle: !kcSignBenefic ? `Malefic Sign (${SIGNS[kcSign].ruler}-Ruled)` : 'Qualifying Modifiers',
+            negativePoints: [
+              !kcSignBenefic ? 'Distress to body & soul / periodic health watch during malefic-owned sign dasas (vv. 129–132)' : (kcHouseInfo.adverseHouse ? kcHouseInfo.maleficWarning : 'Watch over-extension even in a benefic cycle'),
+              activeKC.gati.adverse ? activeKC.gati.desc : (kcOppositePlanets.length ? 'Opposite-nature planet inside sign adds mixed fluctuations (vv. 129–130)' : 'Maintain discipline to convert potential into lasting results')
+            ],
+            takeaway: !kcHouseInfo.adverseHouse
+              ? `In ${targetYear}, ${SIGNS[kcSign].name} Kalachakra supports ${kcHouseInfo.domain.toLowerCase()} gains—pair ambition with steady health habits.`
+              : `In ${targetYear}, ${SIGNS[kcSign].name} occupies an adverse house (${kcHouseInfo.name}), rewarding conservation, patience, and health vigilance.`
+          },
+          {
+            id: 't-chakra', title: '2. 10-Year Chakra Arc', subtitle: `${SIGNS[chSign].name} (${chHouseInfo.name})`,
+            verdict: chHouseInfo.adverseHouse ? 'Consolidation & Caution' : (chOppositePlanets.length ? 'Gains Delivered in Mixed Manner' : 'Steady 10-Year Support'),
+            positiveTitle: `${SIGNS[chSign].name} Chakra Dasa (${Math.floor(activeCH.start)}–${Math.floor(activeCH.end)})`,
+            positivePoints: [
+              !chHouseInfo.adverseHouse ? chHouseInfo.favorableSummary : 'Long 10-year window rewards inner restructuring and careful planning',
+              chSignBenefic ? `Benefic ${SIGNS[chSign].ruler}-owned sign favours fuller realisation` : `Ruled by ${SIGNS[chSign].ruler} (${SIGNS[chSign].quality})`
+            ],
+            negativeTitle: chOppositePlanets.length ? 'Opposite-Nature Planetary Occupation' : 'Structural Sign Qualifiers',
+            negativePoints: [
+              chOppositePlanets.length ? `Occupied by ${chOppositePlanets.map((p) => p.name).join(', ')}, turning effects to a mixed nature (vv. 129–130)` : (chHouseInfo.adverseHouse ? chHouseInfo.maleficWarning : 'Requires steady follow-through across the decade'),
+              !chSignBenefic ? 'Malefic sign rulership moderates ease of outcomes' : 'Avoid complacency during multi-year benefic arcs'
+            ],
+            takeaway: `Your 10-year Chakra backdrop highlights ${chHouseInfo.name} themes (${chHouseInfo.domain}) throughout ${targetYear}.`
+          },
+          {
+            id: 't-vimsottari', title: '3. Vimsottari Pair', subtitle: `${mdP.name} MD · ${adP.name} AD`,
+            verdict: `${mdP.auspPct}% MD Dignity · ${isTempFriend ? 'Friendly' : 'Tense'} AD`,
+            positiveTitle: `${mdP.name} (${mdP.dignity}) & ${adP.name} Alignment`,
+            positivePoints: [
+              `${mdP.name} in ${SIGNS[mdP.signNum].name} (H${mdP.house}) yields ${mdP.auspPct}% BPHS auspicious ratio`,
+              `${adP.name} sits ${ordinal(relPos)} from ${mdP.name} (${isTempFriend ? 'temporary mutual friends' : 'distinct house axis'})`,
+              `${adP.name} dignity: ${adP.dignity} (${adP.auspPct}% ratio)`
+            ],
+            negativeTitle: 'BPHS Modifiers & Source Boundary',
+            negativePoints: [
+              mdP.zeroDigbala ? `${mdP.name} has zero Digbala in House ${mdP.house}` : `${mdP.name} is ${mdP.timeStrong ? 'strong' : 'less strong'} for a ${eph.birthPeriodLabel.toLowerCase()} birth`,
+              adP.mercuryAfflicted ? 'Mercury turns malefic by joining malefic planet(s) in its sign' : (!isTempFriend ? 'Temporary horoscopic enmity suggests pacing major commitments' : 'Verse-level Ch. 52–60 Antardasa texts remain outside the strict Ch. 3 & 46 scope')
+            ],
+            takeaway: `Look to ${mdP.name} (House ${mdP.house}) and ${adP.name} (House ${adP.house}) as the active planetary engine through ${formatMonthYear(activeVM.end)}.`
+          },
+          {
+            id: 't-dehajeva', title: '4. Deha vs. Jeeva', subtitle: `${SIGNS[kcCfg.deha].short} (Deha) · ${SIGNS[kcCfg.jeeva].short} (Jeeva)`,
+            verdict: djMalefics.length === 0 ? 'Well-Protected Axis' : (djBenefics.length > 0 ? 'Mixed Balanced Baseline' : 'Health & Safety Vigilance'),
+            positiveTitle: 'Protective Influences on Vital Pillars',
+            positivePoints: djBenefics.length
+              ? djBenefics.map((p) => `${p.name} (benefic) in ${p.signNum === kcCfg.deha ? 'Deha' : 'Jeeva'} (${SIGNS[p.signNum].name}) cushions vitality`)
+              : ['Unoccupied or self-contained pillar avoids multiple-malefic affliction (vv. 123–128)'],
+            negativeTitle: 'Malefics & Classical Element Cautions',
+            negativePoints: djAll.some((p) => !p.isBenefic || p.name === 'Moon')
+              ? djAll.filter((p) => !p.isBenefic || p.name === 'Moon').map((p) => `${p.name} in ${p.signNum === kcCfg.deha ? 'Deha' : 'Jeeva'} (${SIGNS[p.signNum].name}): ${DJ_HAZARDS[p.name] || 'vitality care'}`)
+              : ['No malefic planets occupy Deha or Jeeva — baseline remains calm'],
+            takeaway: `Deha (${SIGNS[kcCfg.deha].name}) reflects bodily resilience while Jeeva (${SIGNS[kcCfg.jeeva].name}) reflects inner vitality throughout life.`
+          }
+        ];
+
+        // 12 Houses indexed by both house number (1..12) and sign number (1..12) for O(1) rendering
+        const houses = [];
+        const houseByNum = {};
+        const houseBySign = {};
+
+        for (let h = 1; h <= 12; h++) {
+          const sNum = ((lagnaSign - 1 + (h - 1)) % 12) + 1;
+          const sObj = SIGNS[sNum];
+          const pList = [];
+          if (h === 1) {
+            pList.push({ code: 'As', name: 'Ascendant (Lagna)', deg: formatDeg(lagnaDeg), status: `${sObj.quality}; ruled by ${sObj.ruler}` });
+          }
+          for (const pName of planetsBySign[sNum]) {
+            const p = planets[pName];
+            pList.push({ code: p.code, name: p.name, deg: formatDeg(p.deg), status: p.statusText });
+          }
+
+          const tags = [];
+          let highlightType = 'none';
+          if (sNum === kcSign) { tags.push(`ACTIVE ${targetYear} · Kalachakra Dasa`); highlightType = 'kalachakra'; }
+          if (sNum === chSign) { tags.push(`ACTIVE ${targetYear} · Chakra Dasa`); if (highlightType === 'none') highlightType = 'chakra'; }
+          if (sNum === kcCfg.deha) { tags.push('Kalachakra Deha'); if (highlightType === 'none') highlightType = 'pillar'; }
+          if (sNum === kcCfg.jeeva) { tags.push('Kalachakra Jeeva'); if (highlightType === 'none') highlightType = 'pillar'; }
+          if (sNum === mdP.signNum || sNum === adP.signNum) {
+            const roles = [];
+            if (sNum === mdP.signNum) roles.push(`${mdP.name} MD`);
+            if (sNum === adP.signNum) roles.push(`${adP.name} AD`);
+            tags.push(`Vimsottari ${roles.join(' & ')}`);
+            if (highlightType === 'none') highlightType = 'vimsottari';
+          }
+
+          const houseObj = {
+            house: h, signNum: sNum, signName: `${sObj.name} (${sObj.vedic})`,
+            ruler: `${sObj.ruler} (${isSignBenefic(sNum) ? 'Benefic Sign' : 'Malefic Sign'})`,
+            activeTag: tags.length ? tags.join(' · ') : `Not directly active as Dasa sign in ${targetYear}`,
+            highlightType,
+            isKC: sNum === kcSign, isCH: sNum === chSign,
+            isDeha: sNum === kcCfg.deha, isJeeva: sNum === kcCfg.jeeva,
+            isVim: sNum === mdP.signNum || sNum === adP.signNum,
+            planets: pList,
+            roleTarget: tags.length
+              ? `Directly engaged in ${targetYear}: ${HOUSE_DASA_TEXT[h].favorableSummary}`
+              : `Not triggered as an active Kalachakra/Chakra sign in ${targetYear}. Governed by ${sObj.ruler}.`
+          };
+          houses.push(houseObj);
+          houseByNum[h] = houseObj;
+          houseBySign[sNum] = houseObj;
+        }
+
+        // Dynamic 6-Point Checklist
+        const checklist = [
+          {
+            id: 'chk-1', type: !kcHouseInfo.adverseHouse ? 'positive' : 'negative',
+            title: !kcHouseInfo.adverseHouse ? `Capitalize on ${kcHouseInfo.name} (${SIGNS[kcSign].name}) Momentum` : `Protect Resources & Energy in ${kcHouseInfo.name} (${SIGNS[kcSign].name})`,
+            desc: !kcHouseInfo.adverseHouse ? kcHouseInfo.favorableSummary : kcHouseInfo.maleficWarning
+          },
+          {
+            id: 'chk-2', type: !chHouseInfo.adverseHouse ? 'positive' : 'negative',
+            title: `Align Multi-Year Goals with ${SIGNS[chSign].name} (${chHouseInfo.name}) Chakra Dasa`,
+            desc: !chHouseInfo.adverseHouse ? chHouseInfo.favorableSummary : chHouseInfo.maleficWarning
+          },
+          {
+            id: 'chk-3', type: mdP.auspPct >= 50 ? 'positive' : 'negative',
+            title: `Work With ${mdP.name}–${adP.name} Planetary Energy`,
+            desc: `${mdP.name} (${mdP.dignity}, H${mdP.house}) and ${adP.name} (${adP.dignity}, H${adP.house}) are ${isTempFriend ? 'temporary mutual friends—build collaborative habits' : 'in temporary enmity—pace major commitments'}.`
+          },
+          {
+            id: 'chk-4', type: kcSignBenefic ? 'positive' : 'negative',
+            title: kcSignBenefic ? 'Expand Through Smooth Benefic Sign Support' : 'Prioritize Proactive Health Checkups & Stress Recovery',
+            desc: kcSignBenefic ? `${SIGNS[kcSign].name} is a benefic sign (${SIGNS[kcSign].ruler}-ruled), encouraging confident execution.` : `${SIGNS[kcSign].name} is a malefic-owned sign; BPHS Ch. 46 advises guarding against physical fatigue and inner strain.`
+          },
+          {
+            id: 'chk-5', type: activeKC.gati.adverse ? 'negative' : 'positive',
+            title: activeKC.gati.adverse ? `Navigate ${activeKC.gati.type} Deliberately` : 'Use Smooth Gati Window for Steady Milestones',
+            desc: activeKC.gati.desc
+          },
+          {
+            id: 'chk-6', type: djMalefics.length > 0 ? 'negative' : 'positive',
+            title: djMalefics.length > 0 ? 'Honor Deha–Jeeva Environmental & Health Prudence' : 'Leverage Balanced Deha–Jeeva Vitality',
+            desc: djAll.length ? `Deha (${SIGNS[kcCfg.deha].name}) & Jeeva (${SIGNS[kcCfg.jeeva].name}) hold ${djAll.map((p) => `${p.name} (${DJ_HAZARDS[p.name] || 'benefic'})`).join(', ')}.` : `Neither Deha (${SIGNS[kcCfg.deha].name}) nor Jeeva (${SIGNS[kcCfg.jeeva].name}) is afflicted by natal planets.`
+          }
+        ];
+
+        return {
+          profile: { ...profile, forecastYear: targetYear },
+          eph, lagnaSign, lagnaDeg, lagnaRuler, nakIdx, nakName, padaNum, nakPastKalas, padaPastKalas,
+          kcCfg, kcExpiredAtBirth, chakraStartSign, planets, houses, houseByNum, houseBySign,
+          kcTimeline, chakraTimeline, vimTimeline, vimSubTimeline,
+          targetYear, targetAge, activeKC, activeCH, activeVM, activeMD,
+          predictions, tensions, checklist, verdict, verdictTone,
+          counts: { pos: posCount, neg: negCount, mix: mixCount }
+        };
+      }
+
+      /* -----------------------------------------------------------------------
+         6. UI STATE & RENDERERS
+      ----------------------------------------------------------------------- */
+      const state = {
+        data: null,
+        polarity: 'all',
+        domain: 'all',
+        search: '',
+        expanded: new Set(),
+        tensionId: 't-kalachakra',
+        chartStyle: 'north',
+        houseNum: 1,
+        systemTab: 'kalachakra',
+        checked: new Set(),
+        studioOpen: true,
+        scrubberRaf: null
+      };
+
+      const NI_POLYS = {
+        1:  { pts:'200,0 300,100 200,200 100,100', cx:200, cy:96,  signX:200, signY:175 },
+        2:  { pts:'0,0 200,0 100,100',             cx:100, cy:40,  signX:100, signY:77  },
+        3:  { pts:'0,0 100,100 0,200',             cx:38,  cy:100, signX:74,  signY:100 },
+        4:  { pts:'100,100 200,200 100,300 0,200', cx:100, cy:200, signX:174, signY:200 },
+        5:  { pts:'0,200 100,300 0,400',           cx:38,  cy:300, signX:74,  signY:300 },
+        6:  { pts:'0,400 100,300 200,400',         cx:100, cy:364, signX:100, signY:328 },
+        7:  { pts:'200,200 300,300 200,400 100,300', cx:200, cy:304, signX:200, signY:230 },
+        8:  { pts:'200,400 300,300 400,400',       cx:300, cy:364, signX:300, signY:328 },
+        9:  { pts:'400,200 400,400 300,300',       cx:360, cy:300, signX:325, signY:300 },
+        10: { pts:'300,100 400,200 300,300 200,200', cx:300, cy:200, signX:226, signY:200 },
+        11: { pts:'400,0 400,200 300,100',         cx:360, cy:100, signX:325, signY:100 },
+        12: { pts:'200,0 400,0 300,100',           cx:300, cy:40,  signX:300, signY:77  }
+      };
+      const SI_GRID_ORDER = [12, 1, 2, 3, 11, 'CENTER', 4, 10, 5, 9, 8, 7, 6];
+
+      function renderAll(data) {
+        state.data = data;
+        state.expanded = new Set(data.predictions.slice(0, 2).map((p) => p.id));
+        state.tensionId = data.tensions[0].id;
+        state.houseNum = data.activeKC.houseNum;
+        state.checked = new Set();
+
+        document.title = `${data.profile.name} · ${data.targetYear} BPHS Vedic Forecast`;
+        $('navBrandTitle').textContent = `${data.profile.name.toUpperCase()} · ${data.targetYear} BPHS FORECAST`;
+        $('navBrandSub').textContent = `Age ${data.targetAge} · ${SIGNS[data.lagnaSign].name} Lagna · Lahiri Sidereal`;
+
+        renderHero(data);
+        renderPredictions();
+        renderTensions();
+        renderTimelineSetup(data);
+        renderActiveChart();
+        renderHouseInspector();
+        renderPlanetQuickButtons();
+        renderSystemTab();
+        renderChecklist();
+      }
+
+      function renderHero(d) {
+        const tone = {
+          emerald: { bg: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30', dot: 'bg-emerald-400' },
+          amber:   { bg: 'bg-amber-500/15 text-amber-800 dark:text-gold-300 border-amber-500/30', dot: 'bg-amber-400' },
+          rose:    { bg: 'bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/30', dot: 'bg-rose-400' }
+        }[d.verdictTone];
+
+        const badge = $('heroVerdictBadge');
+        badge.className = `inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold border ${tone.bg}`;
+        badge.innerHTML = `<span class="w-2 h-2 rounded-full ${tone.dot}"></span>Overall Outlook: ${d.verdict}`;
+
+        $('heroHeadline').innerHTML = `What Does <span class="text-amber-600 dark:text-gold-400">${d.targetYear}</span> Look Like for ${escapeHtml(d.profile.name)}?`;
+
+        const kcInfo = HOUSE_DASA_TEXT[d.activeKC.houseNum];
+        const chInfo = HOUSE_DASA_TEXT[d.activeCH.houseNum];
+        $('heroSummary').innerHTML =
+          `During <strong>${d.targetYear}</strong> (approx. age ${d.targetAge}), your primary Kalachakra Dasa activates <strong>${SIGNS[d.activeKC.signNum].name} (${kcInfo.name})</strong> while your 10-year Chakra Dasa runs through <strong>${SIGNS[d.activeCH.signNum].name} (${chInfo.name})</strong>, alongside Vimsottari <strong>${d.activeVM.mdLord}–${d.activeVM.adLord}</strong>. This combination highlights <strong class="text-emerald-700 dark:text-emerald-300 font-semibold">${!kcInfo.adverseHouse ? kcInfo.domain.toLowerCase() + ' progress' : chInfo.domain.toLowerCase() + ' restructuring'}</strong> paired with mindful attention to <strong class="text-rose-700 dark:text-rose-300 font-semibold">${d.counts.neg} documented BPHS caution signal(s)</strong>.`;
+
+        $('heroMetaPills').innerHTML = `
+          <span class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-cosmos-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-white/5">📅 ${d.profile.date} · ${d.profile.time} (${d.eph.birthPeriodLabel})</span>
+          <span class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-cosmos-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-white/5">📍 ${escapeHtml(d.profile.city || `${d.profile.lat}°, ${d.profile.lon}°`)}</span>
+          <span class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-cosmos-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-white/5">✦ ${SIGNS[d.lagnaSign].name} Lagna (${formatDeg(d.lagnaDeg)}) · ${d.nakName} P${d.padaNum}</span>
+          <span class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-cosmos-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-white/5">${d.eph.isWaxing ? '🌕' : '🌘'} ${d.eph.tithiLabel}</span>
+        `;
+
+        $('stackHeaderLabel').textContent = `Active ${d.targetYear} Timing Stack`;
+        $('stackAgeLabel').textContent = `Age ${d.targetAge}`;
+
+        $('heroStackCards').innerHTML = `
+          <button data-jump-sys="kalachakra" class="w-full text-left flex items-center justify-between p-3 rounded-xl bg-white dark:bg-cosmos-900 border border-slate-200 dark:border-white/10 hover:border-gold-400/60 transition group">
+            <div>
+              <div class="text-[11px] uppercase tracking-wider text-amber-700 dark:text-gold-400 font-semibold">Kalachakra Dasa (Primary)</div>
+              <div class="text-sm font-semibold text-slate-900 dark:text-white">${SIGNS[d.activeKC.signNum].name} · ${kcInfo.name}</div>
+              <div class="text-xs text-slate-500 dark:text-slate-400">${formatMonthYear(d.activeKC.start)} – ${formatMonthYear(d.activeKC.end)}</div>
+            </div>
+            <span class="text-xs px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 font-medium group-hover:scale-105 transition">Inspect →</span>
+          </button>
+          <button data-jump-sys="chakra" class="w-full text-left flex items-center justify-between p-3 rounded-xl bg-white dark:bg-cosmos-900 border border-slate-200 dark:border-white/10 hover:border-gold-400/60 transition group">
+            <div>
+              <div class="text-[11px] uppercase tracking-wider text-sky-700 dark:text-sky-400 font-semibold">Chakra Dasa (Secondary)</div>
+              <div class="text-sm font-semibold text-slate-900 dark:text-white">${SIGNS[d.activeCH.signNum].name} · ${chInfo.name}</div>
+              <div class="text-xs text-slate-500 dark:text-slate-400">${formatMonthYear(d.activeCH.start)} – ${formatMonthYear(d.activeCH.end)} (10 yrs)</div>
+            </div>
+            <span class="text-xs px-2.5 py-1 rounded-lg bg-sky-500/15 text-sky-700 dark:text-sky-300 font-medium group-hover:scale-105 transition">Inspect →</span>
+          </button>
+          <button data-jump-sys="vimsottari" class="w-full text-left flex items-center justify-between p-3 rounded-xl bg-white dark:bg-cosmos-900 border border-slate-200 dark:border-white/10 hover:border-gold-400/60 transition group">
+            <div>
+              <div class="text-[11px] uppercase tracking-wider text-violet-700 dark:text-violet-400 font-semibold">Vimsottari Dasa (Status)</div>
+              <div class="text-sm font-semibold text-slate-900 dark:text-white">${d.activeVM.mdLord} MD · ${d.activeVM.adLord} AD</div>
+              <div class="text-xs text-slate-500 dark:text-slate-400">AD: ${formatMonthYear(d.activeVM.start)} – ${formatMonthYear(d.activeVM.end)}</div>
+            </div>
+            <span class="text-xs px-2.5 py-1 rounded-lg bg-violet-500/15 text-violet-700 dark:text-violet-300 font-medium group-hover:scale-105 transition">Inspect →</span>
+          </button>
+        `;
+
+        const total = Math.max(1, d.predictions.length);
+        $('posCountLabel').textContent = `${d.counts.pos} Positive Signals`;
+        $('mixCountLabel').textContent = `${d.counts.mix} Mixed`;
+        $('negCountLabel').textContent = `${d.counts.neg} Cautions`;
+        $('posBar').style.width = `${(d.counts.pos / total) * 100}%`;
+        $('mixBar').style.width = `${(d.counts.mix / total) * 100}%`;
+        $('negBar').style.width = `${(d.counts.neg / total) * 100}%`;
+
+        $('predictionsHeading').textContent = `Positive & Negative Predictions for ${d.targetYear}`;
+        $('chartHeading').textContent = `Interactive Natal Chart & ${d.targetYear} Active Houses`;
+        $('checklistHeading').textContent = `${d.targetYear} Strategic & Mindful Focus Board`;
+      }
+
+      const PALETTE = {
+        positive: { border: 'border-emerald-500/30 hover:border-emerald-500/60', badgeBg: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300', icon: '✦', label: 'Positive' },
+        negative: { border: 'border-rose-500/30 hover:border-rose-500/60', badgeBg: 'bg-rose-500/15 text-rose-700 dark:text-rose-300', icon: '▲', label: 'Caution / Negative' },
+        mixed:    { border: 'border-amber-500/30 hover:border-amber-500/60', badgeBg: 'bg-amber-500/15 text-amber-800 dark:text-gold-300', icon: '◈', label: 'Mixed Modifier' }
+      };
+
+      function renderPredictions() {
+        const grid = $('predictionsGrid');
+        const q = state.search.trim().toLowerCase();
+        const filtered = state.data.predictions.filter((p) =>
+          (state.polarity === 'all' || p.polarity === state.polarity) &&
+          (state.domain === 'all' || p.domain === state.domain) &&
+          (!q || p._search.includes(q))
+        );
+
+        if (!filtered.length) {
+          grid.innerHTML = `
+            <div class="col-span-full text-center py-12 rounded-2xl bg-white dark:bg-cosmos-900 border border-slate-200 dark:border-white/10">
+              <p class="text-sm text-slate-500 dark:text-slate-400">No predictions match that filter combination.</p>
+              <button data-reset-filters class="mt-3 px-4 py-2 rounded-xl text-xs font-semibold bg-gold-400 text-cosmos-950">Reset Filters</button>
+            </div>`;
+          return;
+        }
+
+        grid.innerHTML = filtered.map((p) => {
+          const open = state.expanded.has(p.id);
+          const pal = PALETTE[p.polarity];
+          return `
+            <article data-card-id="${p.id}" class="cursor-pointer rounded-2xl bg-white dark:bg-cosmos-900/90 border ${pal.border} p-5 shadow-sm hover:shadow-md transition-all flex flex-col justify-between gap-3">
+              <div class="space-y-3">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold ${pal.badgeBg}"><span>${pal.icon}</span> ${pal.label}</span>
+                  <span class="text-[11px] font-medium text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-cosmos-800 px-2 py-0.5 rounded-md">${p.system}</span>
+                </div>
+                <h4 class="text-base font-semibold text-slate-900 dark:text-white leading-snug">${p.title}</h4>
+                <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">${p.summary}</p>
+                ${open ? `
+                  <div class="pt-3 mt-2 border-t border-slate-200 dark:border-white/10 space-y-2.5 text-xs">
+                    <div>
+                      <span class="font-semibold text-slate-800 dark:text-slate-200">Astrological Cause:</span>
+                      <p class="text-slate-600 dark:text-slate-400 mt-0.5 leading-relaxed">${p.cause}</p>
+                    </div>
+                    <blockquote class="p-3 rounded-xl bg-slate-50 dark:bg-cosmos-800/90 border-l-2 border-gold-400 italic text-slate-700 dark:text-slate-300">${p.quote}</blockquote>
+                    <div class="text-[11px] font-medium text-amber-700 dark:text-gold-400">📖 ${p.citation}</div>
+                  </div>` : ''}
+              </div>
+              <div class="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-white/5 text-[11px]">
+                <span class="text-slate-500 dark:text-slate-400">${p.domain} · <strong>${p.strength}</strong></span>
+                <span class="font-semibold text-amber-700 dark:text-gold-400">${open ? 'Hide BPHS Proof ▲' : 'View BPHS Proof ▼'}</span>
+              </div>
+            </article>`;
+        }).join('');
+      }
+
+      function updatePolarityStyles() {
+        document.querySelectorAll('.polarity-btn').forEach((btn) => {
+          const pol = btn.dataset.polarity;
+          const active = pol === state.polarity;
+          const base = 'polarity-btn px-3.5 py-2 rounded-xl text-xs font-semibold transition ';
+          if (active) {
+            btn.className = base + (pol === 'positive' ? 'bg-emerald-600 text-white shadow-sm' : pol === 'negative' ? 'bg-rose-600 text-white shadow-sm' : pol === 'mixed' ? 'bg-amber-500 text-cosmos-950 shadow-sm' : 'bg-slate-900 text-white dark:bg-gold-400 dark:text-cosmos-950 shadow-sm');
+          } else {
+            btn.className = base + (pol === 'positive' ? 'text-emerald-700 dark:text-emerald-300 bg-emerald-500/10 hover:bg-emerald-500/20' : pol === 'negative' ? 'text-rose-700 dark:text-rose-300 bg-rose-500/10 hover:bg-rose-500/20' : pol === 'mixed' ? 'text-amber-800 dark:text-gold-300 bg-amber-500/10 hover:bg-amber-500/20' : 'text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-cosmos-800 hover:bg-slate-200 dark:hover:bg-cosmos-700');
+          }
+        });
+      }
+
+      function renderTensions() {
+        const list = state.data.tensions;
+        $('tensionButtons').innerHTML = list.map((t) => {
+          const active = t.id === state.tensionId;
+          return `
+            <button data-tension-id="${t.id}" class="text-left p-3.5 rounded-2xl border transition ${
+              active ? 'bg-slate-900 dark:bg-gold-400 text-white dark:text-cosmos-950 border-transparent shadow-md'
+                     : 'bg-slate-50 dark:bg-cosmos-800/60 text-slate-800 dark:text-slate-200 border-slate-200 dark:border-white/10 hover:border-gold-400/50'
+            }">
+              <div class="text-xs font-bold">${t.title}</div>
+              <div class="text-[11px] ${active ? 'text-slate-300 dark:text-cosmos-900/80' : 'text-slate-500 dark:text-slate-400'} mt-0.5">${t.subtitle}</div>
+            </button>`;
+        }).join('');
+
+        const cur = list.find((t) => t.id === state.tensionId) || list[0];
+        $('tensionDisplay').innerHTML = `
+          <div class="space-y-5">
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-200 dark:border-white/10">
+              <h4 class="font-serif text-lg font-bold text-slate-900 dark:text-white">${cur.title} · ${cur.subtitle}</h4>
+              <span class="px-3 py-1 rounded-full text-xs font-semibold bg-amber-500/15 text-amber-800 dark:text-gold-300 border border-amber-500/30">${cur.verdict}</span>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div class="rounded-2xl bg-emerald-500/10 border border-emerald-500/25 p-4 space-y-2.5">
+                <div class="text-xs font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">✦ Auspicious Tailwind</div>
+                <div class="text-sm font-semibold text-slate-900 dark:text-white">${cur.positiveTitle}</div>
+                <ul class="space-y-1.5 text-xs text-slate-700 dark:text-slate-300 list-disc pl-4">${cur.positivePoints.map((pt) => `<li>${pt}</li>`).join('')}</ul>
+              </div>
+              <div class="rounded-2xl bg-rose-500/10 border border-rose-500/25 p-4 space-y-2.5">
+                <div class="text-xs font-bold uppercase tracking-wider text-rose-700 dark:text-rose-300">▲ Cautionary Counterweight</div>
+                <div class="text-sm font-semibold text-slate-900 dark:text-white">${cur.negativeTitle}</div>
+                <ul class="space-y-1.5 text-xs text-slate-700 dark:text-slate-300 list-disc pl-4">${cur.negativePoints.map((pt) => `<li>${pt}</li>`).join('')}</ul>
+              </div>
+            </div>
+            <div class="rounded-xl bg-white dark:bg-cosmos-900 border border-slate-200 dark:border-white/10 p-4 text-xs sm:text-sm text-slate-700 dark:text-slate-200">
+              <strong class="text-amber-700 dark:text-gold-400">Practical Synthesis:</strong> ${cur.takeaway}
+            </div>
+          </div>`;
+      }
+
+      /* ----- TIMELINE SCRUBBER (Binary Search + rAF Throttled) ----- */
+      function renderTimelineSetup(d) {
+        const minY = Math.floor(d.eph.birthDecimalYear);
+        const maxY = Math.max(minY + 70, d.targetYear + 15);
+        const span = maxY - minY;
+
+        $('timelineSpanSub').textContent = `Temporal Explorer (${minY} – ${maxY})`;
+        $('snapTargetBtn').textContent = `⌖ Snap to ${d.targetYear} (Age ${d.targetAge})`;
+        $('tracksHeading').textContent = `Aligned Multi-System Tracks (${minY} → ${maxY})`;
+        $('trackLabelKC').textContent = `Kalachakra Dasa (${d.kcCfg.chakra})`;
+        $('trackRangeKC').textContent = `${SIGNS[d.activeKC.signNum].name}: ${formatMonthYear(d.activeKC.start)} – ${formatMonthYear(d.activeKC.end)}`;
+        $('trackRangeCH').textContent = `${SIGNS[d.activeCH.signNum].name}: ${formatMonthYear(d.activeCH.start)} – ${formatMonthYear(d.activeCH.end)}`;
+        $('trackRangeVM').textContent = `${d.activeVM.mdLord}–${d.activeVM.adLord}: ${formatMonthYear(d.activeVM.start)} – ${formatMonthYear(d.activeVM.end)}`;
+
+        const slider = $('yearSlider');
+        slider.min = minY;
+        slider.max = maxY;
+        slider.value = d.targetYear + 0.5;
+
+        $('sliderTicks').innerHTML = Array.from({ length: 6 }, (_, i) => {
+          const ty = Math.round(minY + (span * i) / 5);
+          return `<span>${i === 0 ? `${ty} (Birth)` : ty}</span>`;
+        }).join('');
+
+        const markerPct = Math.min(100, Math.max(0, ((d.targetYear + 0.5 - minY) / span) * 100));
+        const buildTrack = (id, periods, activeObj, activeCls) => {
+          const segs = periods
+            .filter((p) => p.end > minY && p.start < maxY)
+            .map((p, i) => {
+              const w = ((Math.min(maxY, p.end) - Math.max(minY, p.start)) / span) * 100;
+              const isAct = p === activeObj;
+              const bg = isAct ? activeCls : (i & 1 ? 'bg-slate-400/20 dark:bg-slate-600/45' : 'bg-slate-400/35 dark:bg-slate-700/60');
+              return `<div style="width:${w}%" title="${p.label} (${formatMonthYear(p.start)} – ${formatMonthYear(p.end)}): ${p.note}" class="${bg} h-full flex items-center justify-center px-1 border-r border-white/20 dark:border-cosmos-950/60 overflow-hidden whitespace-nowrap"><span class="truncate">${isAct ? p.label + ' ★' : p.label}</span></div>`;
+            }).join('');
+          $(id).innerHTML = `${segs}<div style="left:${markerPct}%" class="absolute top-0 bottom-0 w-0.5 bg-rose-500 shadow-[0_0_8px_rgba(244,63,94,0.9)] pointer-events-none" title="${d.targetYear} Target Year"></div>`;
+        };
+
+        buildTrack('trackKalachakra', d.kcTimeline, d.activeKC, 'bg-amber-400 dark:bg-gold-400 text-cosmos-950');
+        buildTrack('trackChakra', d.chakraTimeline, d.activeCH, 'bg-sky-500 text-white');
+        buildTrack('trackVimsottari', d.vimTimeline, d.activeMD, 'bg-violet-500 text-white');
+
+        updateScrubber(d.targetYear + 0.5);
+      }
+
+      function updateScrubber(yearVal) {
+        const d = state.data;
+        const y = parseFloat(yearVal);
+        const displayYear = Math.floor(y);
+        const age = Math.max(0, Math.floor(y - d.eph.birthDecimalYear));
+        const isTarget = displayYear === d.targetYear;
+
+        $('scrubYear').textContent = displayYear;
+        $('scrubAge').textContent = `Approx. Age ${age}`;
+
+        const badge = $('scrubBadge');
+        if (isTarget) {
+          badge.className = 'px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30';
+          badge.textContent = `★ Target Forecast Year (${d.targetYear})`;
+        } else if (displayYear < d.targetYear) {
+          badge.className = 'px-3 py-1 rounded-full text-xs font-semibold bg-slate-200 dark:bg-cosmos-800 text-slate-600 dark:text-slate-300';
+          badge.textContent = 'Earlier Context';
+        } else {
+          badge.className = 'px-3 py-1 rounded-full text-xs font-semibold bg-sky-500/15 text-sky-700 dark:text-sky-300';
+          badge.textContent = 'Future Horizon';
+        }
+
+        const kc = findInterval(d.kcTimeline, y);
+        const ch = findInterval(d.chakraTimeline, y);
+        const vm = findInterval(d.vimSubTimeline, y);
+
+        $('scrubberCards').innerHTML = [
+          { title: 'Kalachakra Dasa (Primary)', accent: 'text-amber-700 dark:text-gold-400', label: kc.label, house: kc.house, note: kc.note },
+          { title: 'Chakra Dasa (Secondary)',   accent: 'text-sky-700 dark:text-sky-400',    label: ch.label, house: ch.house, note: ch.note },
+          { title: 'Vimsottari Dasa',           accent: 'text-violet-700 dark:text-violet-400', label: vm.fullLabel, house: vm.house, note: vm.note }
+        ].map((c) => `
+          <div class="rounded-2xl bg-slate-50 dark:bg-cosmos-800/80 border border-slate-200 dark:border-white/10 p-4 space-y-1.5">
+            <div class="text-[11px] font-bold uppercase tracking-wider ${c.accent}">${c.title}</div>
+            <div class="flex items-baseline justify-between gap-2">
+              <span class="text-base font-bold text-slate-900 dark:text-white">${c.label}</span>
+              <span class="text-[11px] text-slate-500 dark:text-slate-400">House: ${c.house}</span>
+            </div>
+            <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">${c.note}</p>
+          </div>`).join('');
+      }
+
+      /* ----- INTERACTIVE NATAL CHARTS (Render Only Visible Style) ----- */
+      function renderActiveChart() {
+        if (state.chartStyle === 'north') renderNorthIndianChart();
+        else renderSouthIndianChart();
+      }
+
+      function renderNorthIndianChart() {
+        const dark = document.documentElement.classList.contains('dark');
+        const strokeColor = dark ? '#334155' : '#cbd5e1';
+        const textMain = dark ? '#f8fafc' : '#0f172a';
+        const textSub = dark ? '#94a3b8' : '#64748b';
+
+        const fillFor = (h, sel) => {
+          if (sel) return dark ? 'rgba(232,194,102,0.30)' : 'rgba(217,119,6,0.22)';
+          if (h.highlightType === 'kalachakra') return dark ? 'rgba(232,194,102,0.14)' : 'rgba(245,158,11,0.14)';
+          if (h.highlightType === 'chakra')     return dark ? 'rgba(56,189,248,0.14)'  : 'rgba(14,165,233,0.14)';
+          if (h.highlightType === 'pillar')     return dark ? 'rgba(52,211,153,0.12)'  : 'rgba(16,185,129,0.12)';
+          if (h.highlightType === 'vimsottari') return dark ? 'rgba(139,92,246,0.14)'  : 'rgba(139,92,246,0.12)';
+          return dark ? 'rgba(21,30,54,0.65)' : 'rgba(248,250,252,0.92)';
+        };
+
+        const svg = state.data.houses.map((h) => {
+          const p = NI_POLYS[h.house];
+          const sel = h.house === state.houseNum;
+          const codes = h.planets.map((pl) => pl.code);
+          const planetMarkup = codes.length <= 2
+            ? `<text x="${p.cx}" y="${p.cy + 4}" text-anchor="middle" fill="${textMain}" font-size="13" font-weight="700">${codes.join(' · ')}</text>`
+            : `<text x="${p.cx}" y="${p.cy - 4}" text-anchor="middle" fill="${textMain}" font-size="11.5" font-weight="700">${codes.slice(0, Math.ceil(codes.length / 2)).join(' · ')}</text>
+               <text x="${p.cx}" y="${p.cy + 12}" text-anchor="middle" fill="${textMain}" font-size="11.5" font-weight="700">${codes.slice(Math.ceil(codes.length / 2)).join(' · ')}</text>`;
+
+          const miniBadge = h.isKC
+            ? `<text x="${p.cx}" y="${p.cy - 20}" text-anchor="middle" fill="#e8c266" font-size="9" font-weight="700">KC ACTIVE</text>`
+            : h.isCH
+              ? `<text x="${p.cx}" y="${p.cy + 25}" text-anchor="middle" fill="#38bdf8" font-size="9" font-weight="700">CHAKRA</text>`
+              : (h.isDeha || h.isJeeva)
+                ? `<text x="${p.cx}" y="${p.cy + 25}" text-anchor="middle" fill="#34d399" font-size="9" font-weight="700">${h.isDeha ? 'DEHA' : 'JEEVA'}</text>`
+                : '';
+
+          return `
+            <g class="ni-house" data-house="${h.house}">
+              <polygon points="${p.pts}" fill="${fillFor(h, sel)}" stroke="${sel ? '#e8c266' : strokeColor}" stroke-width="${sel ? 3 : 1.5}" />
+              <text x="${p.signX}" y="${p.signY + 4}" text-anchor="middle" fill="${textSub}" font-size="11" font-weight="600">${h.signNum}</text>
+              ${planetMarkup}${miniBadge}
+            </g>`;
+        }).join('');
+
+        $('northIndianChart').innerHTML = `<svg viewBox="0 0 400 400" class="w-full h-full rounded-2xl overflow-hidden shadow-inner">${svg}</svg>`;
+      }
+
+      function renderSouthIndianChart() {
+        const d = state.data;
+        $('southIndianChart').innerHTML = SI_GRID_ORDER.map((cell) => {
+          if (cell === 'CENTER') {
+            return `
+              <div class="col-span-2 row-span-2 rounded-2xl bg-slate-50 dark:bg-cosmos-800/60 border border-slate-200 dark:border-white/10 flex flex-col items-center justify-center p-3 text-center">
+                <div class="font-serif text-xs sm:text-sm font-bold text-amber-700 dark:text-gold-400 truncate max-w-full">${escapeHtml(d.profile.name.toUpperCase())}</div>
+                <div class="text-[11px] text-slate-600 dark:text-slate-300 mt-1">${d.profile.date} · ${d.profile.time}</div>
+                <div class="text-[10px] text-slate-500 dark:text-slate-400">${SIGNS[d.lagnaSign].name} Lagna · Lahiri</div>
+                <div class="mt-2 px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-700 dark:text-gold-300 text-[10px] font-semibold">${d.targetYear} Active Map</div>
+              </div>`;
+          }
+
+          const h = d.houseBySign[cell];
+          const sel = h.house === state.houseNum;
+          let ring = 'border-slate-200 dark:border-white/10 bg-slate-50/70 dark:bg-cosmos-800/50';
+          if (h.highlightType === 'kalachakra') ring = 'border-amber-400/70 bg-amber-400/15';
+          else if (h.highlightType === 'chakra') ring = 'border-sky-400/70 bg-sky-400/15';
+          else if (h.highlightType === 'pillar') ring = 'border-emerald-400/60 bg-emerald-400/10';
+          else if (h.highlightType === 'vimsottari') ring = 'border-violet-400/70 bg-violet-400/15';
+          if (sel) ring += ' ring-2 ring-gold-400';
+
+          const subTag = h.isKC ? 'KC ACTIVE' : h.isCH ? 'CHAKRA' : h.isDeha ? 'DEHA' : h.isJeeva ? 'JEEVA' : h.isVim ? 'VIMSOT.' : '';
+          const subColor = h.isKC ? 'text-amber-600 dark:text-gold-400' : h.isCH ? 'text-sky-600 dark:text-sky-400' : (h.isDeha || h.isJeeva) ? 'text-emerald-600 dark:text-emerald-400' : h.isVim ? 'text-violet-600 dark:text-violet-400' : 'text-transparent';
+
+          return `
+            <button data-house="${h.house}" class="rounded-xl border ${ring} p-2 flex flex-col justify-between text-left hover:brightness-110 transition">
+              <div class="flex items-center justify-between text-[10px] font-semibold text-slate-500 dark:text-slate-400">
+                <span>${SIGNS[h.signNum].short}</span><span>H${h.house}</span>
+              </div>
+              <div class="text-xs sm:text-sm font-bold text-slate-900 dark:text-white leading-tight my-auto">
+                ${h.planets.length ? h.planets.map((p) => p.code).join(' ') : '<span class="text-slate-300 dark:text-slate-700 font-normal">—</span>'}
+              </div>
+              <div class="text-[9px] font-semibold truncate ${subColor}">${subTag || '.'}</div>
+            </button>`;
+        }).join('');
+      }
+
+      function renderHouseInspector() {
+        const h = state.data.houseByNum[state.houseNum] || state.data.houses[0];
+        $('houseInspector').innerHTML = `
+          <div class="flex items-start justify-between gap-2 pb-3 border-b border-slate-200 dark:border-white/10">
+            <div>
+              <div class="text-xs font-bold uppercase tracking-wider text-amber-700 dark:text-gold-400">House ${h.house} · ${h.signName}</div>
+              <div class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Sign Ruler: ${h.ruler}</div>
+            </div>
+            <span class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 dark:bg-cosmos-800 text-slate-700 dark:text-slate-200">Sign #${h.signNum}</span>
+          </div>
+          <div class="px-3 py-2 rounded-xl bg-amber-500/10 border border-amber-500/25 text-xs font-semibold text-amber-800 dark:text-gold-300">${h.activeTag}</div>
+          <div class="space-y-2.5">
+            <div class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Natal Planets &amp; Points (${h.planets.length})</div>
+            ${h.planets.length ? h.planets.map((p) => `
+              <div class="rounded-xl bg-slate-50 dark:bg-cosmos-800/80 border border-slate-200 dark:border-white/10 p-3 space-y-1">
+                <div class="flex items-center justify-between">
+                  <span class="text-sm font-bold text-slate-900 dark:text-white">${p.name} (${p.code})</span>
+                  <span class="text-xs font-mono font-semibold text-amber-700 dark:text-gold-400">${p.deg}</span>
+                </div>
+                <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">${p.status}</p>
+              </div>`).join('')
+              : `<div class="rounded-xl bg-slate-50 dark:bg-cosmos-800/50 border border-dashed border-slate-300 dark:border-white/10 p-3 text-xs text-slate-500 dark:text-slate-400">No natal planets occupy this house.</div>`}
+          </div>
+          <div class="pt-3 border-t border-slate-200 dark:border-white/10 space-y-1">
+            <div class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Role in ${state.data.targetYear}</div>
+            <p class="text-xs sm:text-sm text-slate-700 dark:text-slate-200 leading-relaxed">${h.roleTarget}</p>
+          </div>`;
+      }
+
+      function renderPlanetQuickButtons() {
+        const html = [];
+        for (const h of state.data.houses) {
+          for (const p of h.planets) {
+            html.push(`<button data-house="${h.house}" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-100 dark:bg-cosmos-800 hover:bg-gold-400/20 hover:text-amber-800 dark:hover:text-gold-300 border border-slate-200 dark:border-white/10 transition">${p.name} <span class="text-[10px] opacity-65">H${h.house}</span></button>`);
+          }
+        }
+        $('planetQuickButtons').innerHTML = html.join('');
+      }
+
+      function selectHouse(num) {
+        state.houseNum = Number(num);
+        renderActiveChart();
+        renderHouseInspector();
+      }
+
+      function setChartStyle(style) {
+        state.chartStyle = style;
+        const isNorth = style === 'north';
+        $('northIndianChart').classList.toggle('hidden', !isNorth);
+        $('southIndianChart').classList.toggle('hidden', isNorth);
+
+        const activeCls = 'px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-gold-400 text-slate-900 dark:text-cosmos-950 shadow-sm transition';
+        const idleCls   = 'px-3.5 py-1.5 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition';
+        $('btnNorth').className = isNorth ? activeCls : idleCls;
+        $('btnSouth').className = isNorth ? idleCls : activeCls;
+        renderActiveChart();
+      }
+
+      /* ----- SYSTEM-BY-SYSTEM MATHEMATICAL PROOF & EPHEMERIS TABLE ----- */
+      function renderSystemTab() {
+        const d = state.data;
+        document.querySelectorAll('.sys-tab').forEach((btn) => {
+          const isAct = btn.dataset.tab === state.systemTab;
+          btn.className = 'sys-tab flex-1 min-w-[140px] px-4 py-4 text-xs sm:text-sm font-semibold border-b-2 transition ' + (
+            isAct ? 'border-amber-500 dark:border-gold-400 text-amber-700 dark:text-gold-300 bg-white dark:bg-cosmos-900'
+                  : 'border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+          );
+        });
+
+        const content = $('systemTabContent');
+        if (state.systemTab === 'kalachakra') {
+          const seqStr = d.kcCfg.seq.map((s) => `${SIGNS[s].short}(${SIGNS[s].years}y)`).join(' → ');
+          const dehaOcc = d.houseBySign[d.kcCfg.deha].planets.map((p) => p.name).join(', ') || 'None';
+          const jeevaOcc = d.houseBySign[d.kcCfg.jeeva].planets.map((p) => p.name).join(', ') || 'None';
+          content.innerHTML = `
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              <div class="space-y-4">
+                <h4 class="font-serif text-lg font-bold text-slate-900 dark:text-white">Kalachakra Dasa Derivation (BPHS - 2, Ch. 46)</h4>
+                <div class="rounded-2xl bg-slate-50 dark:bg-cosmos-800/80 border border-slate-200 dark:border-white/10 p-4 space-y-2 text-xs">
+                  <div class="font-bold uppercase tracking-wider text-amber-700 dark:text-gold-400">Live Calculation for ${escapeHtml(d.profile.name)}</div>
+                  <ul class="space-y-1.5 text-slate-700 dark:text-slate-300">
+                    <li>• <strong>Sidereal Moon:</strong> ${SIGNS[d.planets.Moon.signNum].name} ${formatDeg(d.planets.Moon.deg)} (Lahiri Ayanamsa: ${formatDeg(d.eph.ayanamsa)})</li>
+                    <li>• <strong>Janma Nakshatra &amp; Pada:</strong> ${d.nakName} · <strong>Pada ${d.padaNum}</strong> (${d.padaPastKalas.toFixed(1)}' elapsed of 200')</li>
+                    <li>• <strong>Chakra &amp; Paramayus:</strong> <strong>${d.kcCfg.chakra}</strong> · Full Span = <strong>${d.kcCfg.span} years</strong></li>
+                    <li>• <strong>Expired at Birth:</strong> (${d.padaPastKalas.toFixed(1)} × ${d.kcCfg.span}) / 200 = <strong>${d.kcExpiredAtBirth.toFixed(2)} years</strong></li>
+                    <li>• <strong>Sign Sequence:</strong> <span class="font-mono text-[11px]">${seqStr}</span></li>
+                    <li>• <strong>Active in ${d.targetYear}:</strong> <strong>${SIGNS[d.activeKC.signNum].name}</strong> (${HOUSE_DASA_TEXT[d.activeKC.houseNum].name}, ${formatMonthYear(d.activeKC.start)} – ${formatMonthYear(d.activeKC.end)})</li>
+                  </ul>
+                </div>
+              </div>
+              <div class="space-y-4">
+                <h4 class="font-serif text-lg font-bold text-slate-900 dark:text-white">Gati, Amsa &amp; Deha–Jeeva Pillars</h4>
+                <div class="rounded-2xl ${d.activeKC.gati.adverse ? 'bg-rose-500/10 border-rose-500/25' : 'bg-emerald-500/10 border-emerald-500/25'} border p-4 space-y-1.5 text-xs">
+                  <div class="font-bold ${d.activeKC.gati.adverse ? 'text-rose-700 dark:text-rose-300' : 'text-emerald-700 dark:text-emerald-300'}">${d.activeKC.gati.type}</div>
+                  <p class="text-slate-700 dark:text-slate-300">${d.activeKC.gati.desc}</p>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                  <div class="rounded-2xl bg-slate-50 dark:bg-cosmos-800/80 border border-slate-200 dark:border-white/10 p-4 space-y-1">
+                    <div class="font-bold text-amber-700 dark:text-gold-400">Deha (Body): ${SIGNS[d.kcCfg.deha].name}</div>
+                    <p class="text-slate-600 dark:text-slate-300">Occupants: ${dehaOcc}</p>
+                  </div>
+                  <div class="rounded-2xl bg-slate-50 dark:bg-cosmos-800/80 border border-slate-200 dark:border-white/10 p-4 space-y-1">
+                    <div class="font-bold text-emerald-700 dark:text-emerald-300">Jeeva (Soul): ${SIGNS[d.kcCfg.jeeva].name}</div>
+                    <p class="text-slate-600 dark:text-slate-300">Occupants: ${jeevaOcc}</p>
+                  </div>
+                </div>
+              </div>
+            </div>`;
+        } else if (state.systemTab === 'chakra') {
+          const chCards = d.chakraTimeline.slice(0, 8).map((p) => {
+            const isAct = p === d.activeCH;
+            return `
+              <div class="p-3 rounded-xl ${isAct ? 'bg-sky-500 text-white shadow-md' : 'bg-slate-100 dark:bg-cosmos-800 text-slate-600 dark:text-slate-300'}">
+                <div class="font-bold truncate">${SIGNS[p.signNum].name} (${p.house})${isAct ? ' ★' : ''}</div>
+                <div class="text-[10px] opacity-80">${Math.floor(p.start)}–${Math.floor(p.end)}</div>
+              </div>`;
+          }).join('');
+
+          const chInfo = HOUSE_DASA_TEXT[d.activeCH.houseNum];
+          const chSignBen = isSignBenefic(d.activeCH.signNum);
+          content.innerHTML = `
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              <div class="space-y-4">
+                <h4 class="font-serif text-lg font-bold text-slate-900 dark:text-white">Chakra Dasa (10 Years per Sign — BPHS - 2, Ch. 46, vv. 50–51)</h4>
+                <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                  Solar altitude at birth is <strong>${d.eph.sunAltDeg.toFixed(1)}°</strong> (<strong>${d.eph.birthPeriodLabel}</strong>). Per BPHS vv. 50–51, Chakra Dasa commences from <strong>${SIGNS[d.chakraStartSign].name}</strong> (${d.eph.isSandhya ? '2nd house for twilight' : d.eph.isDayBirth ? `Lagna lord ${d.lagnaRuler}'s sign for daytime` : 'Lagna sign for nighttime'}).
+                </p>
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center text-xs">${chCards}</div>
+              </div>
+              <div class="space-y-4">
+                <h4 class="font-serif text-lg font-bold text-slate-900 dark:text-white">Active ${d.targetYear} House Rules (${chInfo.name})</h4>
+                <div class="rounded-2xl bg-sky-500/10 border border-sky-500/25 p-4 text-xs space-y-2">
+                  <div class="font-bold text-sky-700 dark:text-sky-300">${SIGNS[d.activeCH.signNum].name} (${chSignBen ? 'Benefic Sign' : 'Malefic Sign'}) · ${chInfo.citation}</div>
+                  <p class="text-slate-700 dark:text-slate-300 leading-relaxed">${chInfo.quote}</p>
+                </div>
+                <div class="rounded-2xl bg-slate-50 dark:bg-cosmos-800/80 border border-slate-200 dark:border-white/10 p-4 text-xs space-y-1">
+                  <div class="font-bold text-slate-800 dark:text-white">Occupants in ${SIGNS[d.activeCH.signNum].name}</div>
+                  <p class="text-slate-600 dark:text-slate-300">${d.houseBySign[d.activeCH.signNum].planets.map((p) => `${p.name} (${p.deg})`).join(', ') || 'No natal planets — pure sign rulership applies.'}</p>
+                </div>
+              </div>
+            </div>`;
+        } else {
+          const mdP = d.planets[d.activeVM.mdLord];
+          const adP = d.planets[d.activeVM.adLord];
+          const rows = [
+            { name: 'Ascendant', sign: SIGNS[d.lagnaSign].name, deg: formatDeg(d.lagnaDeg), house: 'H1', nak: `${NAKSHATRAS[Math.floor((d.eph.longitudes.Ascendant * 60) / 800)]}`, dig: 'Lagna' },
+            ...PLANET_NAMES.map((n) => {
+              const p = d.planets[n];
+              return { name: n, sign: SIGNS[p.signNum].name, deg: formatDeg(p.deg), house: `H${p.house}`, nak: `${p.nakName} P${p.pada}`, dig: `${p.dignity} (${p.auspPct}%)` };
+            })
+          ].map((r) => `
+            <tr class="border-b border-slate-200/70 dark:border-white/5 hover:bg-slate-50 dark:hover:bg-white/5">
+              <td class="py-2 pr-3 font-semibold text-slate-900 dark:text-white">${r.name}</td>
+              <td class="py-2 pr-3">${r.sign}</td>
+              <td class="py-2 pr-3 font-mono text-amber-700 dark:text-gold-400">${r.deg}</td>
+              <td class="py-2 pr-3">${r.house}</td>
+              <td class="py-2 pr-3 hidden sm:table-cell">${r.nak}</td>
+              <td class="py-2">${r.dig}</td>
+            </tr>`).join('');
+
+          content.innerHTML = `
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+              <div class="lg:col-span-5 space-y-4">
+                <h4 class="font-serif text-lg font-bold text-slate-900 dark:text-white">Vimsottari: ${mdP.name} MD · ${adP.name} AD</h4>
+                <div class="rounded-2xl bg-slate-50 dark:bg-cosmos-800/80 border border-slate-200 dark:border-white/10 p-4 space-y-2">
+                  <div class="flex justify-between text-xs font-semibold">
+                    <span class="text-slate-800 dark:text-white">${mdP.name} (${mdP.dignity})</span>
+                    <span class="text-emerald-600 dark:text-emerald-400">${mdP.auspPct}% Auspicious</span>
+                  </div>
+                  <div class="w-full h-2.5 rounded-full bg-rose-500/35 overflow-hidden">
+                    <div class="h-full bg-emerald-500 rounded-l-full" style="width:${mdP.auspPct}%"></div>
+                  </div>
+                  <p class="text-[11px] text-slate-500 dark:text-slate-400">${mdP.statusText}</p>
+                </div>
+                <div class="rounded-2xl bg-slate-50 dark:bg-cosmos-800/80 border border-slate-200 dark:border-white/10 p-4 space-y-1 text-xs">
+                  <div class="font-bold text-violet-700 dark:text-violet-300">Antardasa: ${adP.name} (${formatMonthYear(d.activeVM.start)} – ${formatMonthYear(d.activeVM.end)})</div>
+                  <p class="text-slate-600 dark:text-slate-300">${adP.statusText}</p>
+                </div>
+                <div class="rounded-2xl bg-amber-500/10 border border-amber-500/25 p-4 text-xs text-slate-700 dark:text-slate-300">
+                  <strong class="text-amber-800 dark:text-gold-300">BPHS Scope Note:</strong> Planetary dignities, Digbala, and temporary friendships follow BPHS Vol. 1 Ch. 3 strictly; predictive narrative is anchored to Vol. 2 Ch. 46 (Kalachakra &amp; Chakra Dasas).
+                </div>
+              </div>
+              <div class="lg:col-span-7 overflow-x-auto">
+                <h4 class="font-serif text-lg font-bold text-slate-900 dark:text-white mb-3">Computed Sidereal Ephemeris (Lahiri ${formatDeg(d.eph.ayanamsa)})</h4>
+                <table class="w-full text-left text-xs text-slate-600 dark:text-slate-300">
+                  <thead>
+                    <tr class="border-b border-slate-300 dark:border-white/15 text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                      <th class="py-2 pr-3">Body</th><th class="py-2 pr-3">Sign</th><th class="py-2 pr-3">Deg</th>
+                      <th class="py-2 pr-3">House</th><th class="py-2 pr-3 hidden sm:table-cell">Nakshatra</th><th class="py-2">BPHS Dignity</th>
+                    </tr>
+                  </thead>
+                  <tbody>${rows}</tbody>
+                </table>
+              </div>
+            </div>`;
+        }
+      }
+
+      /* ----- INTERACTIVE STRATEGIC CHECKLIST ----- */
+      function renderChecklist() {
+        const items = state.data.checklist;
+        $('checklistContainer').innerHTML = items.map((item) => {
+          const done = state.checked.has(item.id);
+          const isPos = item.type === 'positive';
+          return `
+            <button data-check-id="${item.id}" class="text-left flex items-start gap-3 p-4 rounded-2xl border transition ${
+              done ? 'bg-emerald-500/20 border-emerald-400/50' : 'bg-white/5 hover:bg-white/10 border-white/10'
+            }">
+              <div class="mt-0.5 w-5 h-5 rounded-md flex items-center justify-center shrink-0 border ${
+                done ? 'bg-emerald-400 border-emerald-400 text-cosmos-950' : 'border-slate-400'
+              }">
+                ${done ? '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>' : ''}
+              </div>
+              <div class="space-y-1">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="text-sm font-semibold ${done ? 'line-through text-slate-300' : 'text-white'}">${item.title}</span>
+                  <span class="text-[10px] px-2 py-0.5 rounded-full font-semibold ${isPos ? 'bg-emerald-400/20 text-emerald-300' : 'bg-rose-400/20 text-rose-300'}">${isPos ? 'Leverage Gain' : 'Manage Risk'}</span>
+                </div>
+                <p class="text-xs text-slate-300 leading-relaxed">${item.desc}</p>
+              </div>
+            </button>`;
+        }).join('');
+        $('checklistProgress').textContent = `${state.checked.size} / ${items.length} Planned`;
+      }
+
+      /* -----------------------------------------------------------------------
+         7. FORM, SAVED PROFILES, CITY SEARCH & URL SHARING
+      ----------------------------------------------------------------------- */
+      function populateForm(p) {
+        $('inputName').value = p.name;
+        $('inputDate').value = p.date;
+        $('inputTime').value = p.time;
+        $('inputCitySearch').value = p.city || '';
+        $('inputLat').value = p.lat;
+        $('inputLon').value = p.lon;
+        $('inputTz').value = String(p.tz);
+        $('inputForecastYear').value = p.forecastYear || 2027;
+      }
+
+      function readFormProfile() {
+        return {
+          name: ($('inputName').value || 'Seeker').trim(),
+          date: $('inputDate').value,
+          time: $('inputTime').value,
+          city: $('inputCitySearch').value.trim(),
+          lat: parseFloat($('inputLat').value),
+          lon: parseFloat($('inputLon').value),
+          tz: parseFloat($('inputTz').value),
+          forecastYear: parseInt($('inputForecastYear').value, 10) || 2027
+        };
+      }
+
+      function runProfile(profile, toastMsg) {
+        try {
+          populateForm(profile);
+          const data = analyzeChart(profile);
+          renderAll(data);
+          if (toastMsg) showToast(toastMsg);
+        } catch (err) {
+          console.error(err);
+          showToast('Please check birth date, time, and coordinates.');
+        }
+      }
+
+      function getSavedProfiles() {
+        try {
+          return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+        } catch {
+          return [];
+        }
+      }
+
+      function renderSavedProfiles() {
+        const list = getSavedProfiles();
+        const wrap = $('savedProfilesWrap');
+        if (!list.length) {
+          wrap.classList.add('hidden');
+          return;
+        }
+        wrap.classList.remove('hidden');
+        $('savedProfilesList').innerHTML = list.map((p, idx) => `
+          <div class="inline-flex items-center rounded-xl bg-slate-100 dark:bg-cosmos-800 border border-slate-200 dark:border-white/10 overflow-hidden text-xs">
+            <button type="button" data-load-saved="${idx}" class="px-3 py-1.5 font-semibold text-slate-700 dark:text-slate-200 hover:bg-gold-400/20 transition">
+              ${escapeHtml(p.name)} <span class="opacity-60 font-normal">(${p.date.slice(0, 4)})</span>
+            </button>
+            <button type="button" data-del-saved="${idx}" class="px-2 py-1.5 text-slate-400 hover:text-rose-500 transition" title="Remove">×</button>
+          </div>`).join('');
+      }
+
+      function setStudioOpen(open) {
+        state.studioOpen = open;
+        $('studioBody').classList.toggle('hidden', !open);
+        $('collapseStudioBtn').textContent = open ? 'Hide ▲' : 'Show ▼';
+      }
+
+      function parseUrlProfile() {
+        try {
+          const sp = new URLSearchParams(window.location.search);
+          if (!sp.has('date') || !sp.has('time')) return null;
+          return {
+            name: sp.get('name') || 'Seeker',
+            date: sp.get('date'),
+            time: sp.get('time'),
+            city: sp.get('city') || '',
+            lat: parseFloat(sp.get('lat')) || 19.076,
+            lon: parseFloat(sp.get('lon')) || 72.8777,
+            tz: parseFloat(sp.get('tz') ?? '5.5'),
+            forecastYear: parseInt(sp.get('year'), 10) || 2027
+          };
+        } catch {
+          return null;
+        }
+      }
+
+      function buildShareUrl(p) {
+        const base = window.location.href.split('?')[0];
+        const q = new URLSearchParams({
+          name: p.name, date: p.date, time: p.time, city: p.city || '',
+          lat: p.lat, lon: p.lon, tz: p.tz, year: p.forecastYear
+        });
+        return `${base}?${q.toString()}`;
+      }
+
+      function buildForecastBrief(d) {
+        const pos = d.predictions.filter((p) => p.polarity === 'positive').map((p) => `• ${p.title}`);
+        const neg = d.predictions.filter((p) => p.polarity === 'negative').map((p) => `• ${p.title}`);
+        return [
+          `${d.profile.name.toUpperCase()} — ${d.targetYear} BPHS FORECAST (Age ${d.targetAge})`,
+          `Verdict: ${d.verdict} | ${SIGNS[d.lagnaSign].name} Lagna (${formatDeg(d.lagnaDeg)}) | ${d.nakName} Pada ${d.padaNum}`,
+          '',
+          `ACTIVE ${d.targetYear} PERIODS:`,
+          `• Kalachakra Dasa: ${SIGNS[d.activeKC.signNum].name} (${HOUSE_DASA_TEXT[d.activeKC.houseNum].name}), ${formatMonthYear(d.activeKC.start)} – ${formatMonthYear(d.activeKC.end)}`,
+          `• Chakra Dasa: ${SIGNS[d.activeCH.signNum].name} (${HOUSE_DASA_TEXT[d.activeCH.houseNum].name}), ${Math.floor(d.activeCH.start)}–${Math.floor(d.activeCH.end)}`,
+          `• Vimsottari Dasa: ${d.activeVM.mdLord} MD · ${d.activeVM.adLord} AD (${formatMonthYear(d.activeVM.start)} – ${formatMonthYear(d.activeVM.end)})`,
+          '',
+          'KEY POSITIVES:', ...pos,
+          '',
+          'KEY CAUTIONS:', ...neg
+        ].join('\n');
+      }
+
+      /* -----------------------------------------------------------------------
+         8. SINGLE DELEGATED EVENT WIRING & INITIALIZATION
+      ----------------------------------------------------------------------- */
+      function initEvents() {
+        // Birth form submit
+        $('birthForm').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const p = readFormProfile();
+          runProfile(p, `Forecast updated for ${p.name} (${p.forecastYear})`);
+          $('heroHeadline').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        });
+
+        // Presets & Studio collapse
+        $('presetBar').addEventListener('click', (e) => {
+          const btn = e.target.closest('[data-preset]');
+          if (btn) {
+            const p = PRESETS[btn.dataset.preset];
+            if (p) runProfile(p, `Loaded preset: ${p.name}`);
+            return;
+          }
+          if (e.target.id === 'collapseStudioBtn') setStudioOpen(!state.studioOpen);
+        });
+
+        $('toggleFormBtn').addEventListener('click', () => {
+          setStudioOpen(true);
+          $('birth-studio').scrollIntoView({ behavior: 'smooth' });
+        });
+
+        // City autocomplete (debounced)
+        const cityInput = $('inputCitySearch');
+        const cityDrop = $('cityDropdown');
+        const renderCityMatches = debounce(() => {
+          const q = cityInput.value.trim().toLowerCase();
+          if (!q) { cityDrop.classList.add('hidden'); return; }
+          const hits = CITIES.filter((c) => c.key.includes(q)).slice(0, 8);
+          if (!hits.length) { cityDrop.classList.add('hidden'); return; }
+          cityDrop.innerHTML = hits.map((c) => `
+            <button type="button" data-city-name="${escapeHtml(c.name)}" data-lat="${c.lat}" data-lon="${c.lon}" data-tz="${c.tz}"
+              class="w-full text-left px-3.5 py-2.5 text-xs hover:bg-amber-500/15 text-slate-800 dark:text-slate-100 flex items-center justify-between border-b border-slate-100 dark:border-white/5 last:border-0">
+              <span class="font-medium truncate pr-2">${escapeHtml(c.name)}</span>
+              <span class="font-mono text-[10px] text-slate-400 shrink-0">${c.lat.toFixed(2)}, ${c.lon.toFixed(2)}</span>
+            </button>`).join('');
+          cityDrop.classList.remove('hidden');
+        }, 90);
+
+        cityInput.addEventListener('input', renderCityMatches);
+        cityDrop.addEventListener('click', (e) => {
+          const btn = e.target.closest('[data-city-name]');
+          if (!btn) return;
+          cityInput.value = btn.dataset.cityName;
+          $('inputLat').value = btn.dataset.lat;
+          $('inputLon').value = btn.dataset.lon;
+          $('inputTz').value = btn.dataset.tz;
+          cityDrop.classList.add('hidden');
+        });
+        document.addEventListener('click', (e) => {
+          if (!cityInput.contains(e.target) && !cityDrop.contains(e.target)) cityDrop.classList.add('hidden');
+        });
+
+        // Save / Load / Delete profiles
+        $('saveProfileBtn').addEventListener('click', () => {
+          const p = readFormProfile();
+          if (!p.date || !p.time) { showToast('Enter birth date & time first.'); return; }
+          const list = getSavedProfiles().filter((x) => !(x.name === p.name && x.date === p.date));
+          list.unshift(p);
+          try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(list.slice(0, 12)));
+            renderSavedProfiles();
+            showToast(`Saved profile: ${p.name}`);
+          } catch {
+            showToast('Browser storage unavailable.');
+          }
+        });
+
+        $('savedProfilesList').addEventListener('click', (e) => {
+          const loadBtn = e.target.closest('[data-load-saved]');
+          const delBtn = e.target.closest('[data-del-saved]');
+          const list = getSavedProfiles();
+          if (loadBtn) {
+            const p = list[Number(loadBtn.dataset.loadSaved)];
+            if (p) runProfile(p, `Loaded ${p.name}'s saved chart`);
+          } else if (delBtn) {
+            list.splice(Number(delBtn.dataset.delSaved), 1);
+            try { localStorage.setItem(STORAGE_KEY, JSON.stringify(list)); } catch {}
+            renderSavedProfiles();
+            showToast('Profile removed');
+          }
+        });
+
+        // Share link & Copy brief
+        $('shareLinkBtn').addEventListener('click', () => copyText(buildShareUrl(readFormProfile()), 'Shareable chart link copied!'));
+        $('copySummaryBtn').addEventListener('click', () => copyText(buildForecastBrief(state.data), `${state.data.targetYear} BPHS Brief copied!`));
+
+        // Hero quick-jump cards
+        $('heroStackCards').addEventListener('click', (e) => {
+          const btn = e.target.closest('[data-jump-sys]');
+          if (!btn) return;
+          state.systemTab = btn.dataset.jumpSys;
+          renderSystemTab();
+          $('systems').scrollIntoView({ behavior: 'smooth' });
+        });
+
+        // Prediction filters & card toggle
+        $('polarityFilters').addEventListener('click', (e) => {
+          const btn = e.target.closest('.polarity-btn');
+          if (!btn) return;
+          state.polarity = btn.dataset.polarity;
+          updatePolarityStyles();
+          renderPredictions();
+        });
+        $('domainFilter').addEventListener('change', (e) => {
+          state.domain = e.target.value;
+          renderPredictions();
+        });
+        $('predictionSearch').addEventListener('input', debounce((e) => {
+          state.search = e.target.value;
+          renderPredictions();
+        }, 120));
+        $('predictionsGrid').addEventListener('click', (e) => {
+          if (e.target.closest('[data-reset-filters]')) {
+            state.polarity = 'all'; state.domain = 'all'; state.search = '';
+            $('predictionSearch').value = ''; $('domainFilter').value = 'all';
+            updatePolarityStyles(); renderPredictions();
+            return;
+          }
+          const card = e.target.closest('[data-card-id]');
+          if (!card) return;
+          const id = card.dataset.cardId;
+          if (state.expanded.has(id)) state.expanded.delete(id);
+          else state.expanded.add(id);
+          renderPredictions();
+        });
+
+        // Counter-forces selector
+        $('tensionButtons').addEventListener('click', (e) => {
+          const btn = e.target.closest('[data-tension-id]');
+          if (!btn) return;
+          state.tensionId = btn.dataset.tensionId;
+          renderTensions();
+        });
+
+        // Timeline scrubber (rAF throttled for smooth 60fps dragging)
+        const slider = $('yearSlider');
+        slider.addEventListener('input', () => {
+          if (state.scrubberRaf) return;
+          state.scrubberRaf = requestAnimationFrame(() => {
+            state.scrubberRaf = null;
+            updateScrubber(slider.value);
+          });
+        });
+        $('snapTargetBtn').addEventListener('click', () => {
+          slider.value = state.data.targetYear + 0.5;
+          updateScrubber(slider.value);
+        });
+
+        // Chart style & house selection delegation
+        $('chartStyleToggle').addEventListener('click', (e) => {
+          const btn = e.target.closest('[data-chart-style]');
+          if (btn) setChartStyle(btn.dataset.chartStyle);
+        });
+        const onHouseClick = (e) => {
+          const el = e.target.closest('[data-house]');
+          if (el) selectHouse(el.dataset.house);
+        };
+        $('northIndianChart').addEventListener('click', onHouseClick);
+        $('southIndianChart').addEventListener('click', onHouseClick);
+        $('planetQuickButtons').addEventListener('click', onHouseClick);
+
+        // System proof tabs
+        $('systemTabButtons').addEventListener('click', (e) => {
+          const btn = e.target.closest('.sys-tab');
+          if (!btn) return;
+          state.systemTab = btn.dataset.tab;
+          renderSystemTab();
+        });
+
+        // Checklist toggle
+        $('checklistContainer').addEventListener('click', (e) => {
+          const btn = e.target.closest('[data-check-id]');
+          if (!btn) return;
+          const id = btn.dataset.checkId;
+          if (state.checked.has(id)) state.checked.delete(id);
+          else state.checked.add(id);
+          renderChecklist();
+        });
+
+        // Light / Dark theme toggle
+        $('themeToggleBtn').addEventListener('click', () => {
+          document.documentElement.classList.toggle('dark');
+          renderActiveChart();
+        });
+      }
+
+      // Boot application
+      window.addEventListener('DOMContentLoaded', () => {
+        initEvents();
+        renderSavedProfiles();
+        const urlProfile = parseUrlProfile();
+        runProfile(urlProfile || PRESETS.niranjan);
+      });
+    })();
+  </script>
+</body>
+</html>
